@@ -1,0 +1,59 @@
+import {formats,rotating,create,standings,advance,saveScore} from './engine.mjs';
+const $ = id => document.getElementById(id);
+const app = $('app'), key='beachvolley.session.v1';
+let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21};
+let tab='matches', round=0, ready=false, storageOK=true;
+try { lang=sessionStorage.getItem('bv.lang') || 'en'; game=JSON.parse(sessionStorage.getItem(key)); round=game ? game.rounds.length-1 : 0; } catch { game=null; }
+const t=(en,lt)=>lang==='lt'?lt:en;
+const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const desc=()=>[t('Rotate partners and collect points.','Keiskitės porininkais ir rinkite taškus.'),t('Rotate partners by current ranking.','Poros sudaromos pagal žaidėjų reitingą.'),t('Every team meets every other team.','Kiekviena komanda žaidžia su visomis kitomis.'),t('Pair teams by their standings.','Komandos poruojamos pagal rezultatus.'),t('Winners advance to the final.','Laimėtojai patenka į kitą etapą.')];
+const nameOf=format=>({'Round Robin':t('Round Robin','Ratų sistema'),Swiss:t('Swiss','Šveicariška sistema'),Knockout:t('Knockout','Atkrintamosios')}[format]||format);
+function persist(){try{if(game)sessionStorage.setItem(key,JSON.stringify(game));else sessionStorage.removeItem(key);storageOK=true;}catch{storageOK=false;}status();}
+function status(){$('status').textContent=!storageOK?t('Session memory only · keep this page open','Laikina atmintis · neužverkite puslapio'):ready?t('Available offline','Veikia be interneto'):t('On this device','Šiame įrenginyje');}
+function modal(html){$('info').innerHTML=html;$('dialog').showModal();}
+function hero(title,sub){return '<div class="hero"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><div class="court" aria-hidden="true"></div></div>';}
+function setup(){
+  const players=rotating(draft.format);
+  const number=(id,label,max)=>'<label>'+label+'<input id="'+id+'" type="number" inputmode="numeric" min="1" max="'+max+'" required value="'+esc(draft[id])+'"></label>';
+  app.innerHTML=hero(t('Tournament desk','Turnyrų centras'),t('Beach volleyball · Session setup','Paplūdimio tinklinis · Turnyro kūrimas'))+
+  '<form id="setup"><div class="layout"><section class="panel"><h2>'+t('Choose a format','Pasirinkite formatą')+'</h2><div class="formats">'+formats.map((f,i)=>'<button type="button" class="format" data-format="'+f+'" aria-pressed="'+(draft.format===f)+'"><span class="dot"></span><span>'+nameOf(f)+'<small>'+desc()[i]+'</small></span></button>').join('')+'</div></section><section class="panel"><h2>'+t('Session details','Turnyro duomenys')+'</h2><label>'+t('Tournament name','Turnyro pavadinimas')+'<input id="title" maxlength="64" placeholder="'+t('Beach session','Paplūdimio turnyras')+'" value="'+esc(draft.title)+'"></label><label>'+(players?t('Players','Žaidėjai'):t('Teams','Komandos'))+'<small>'+(players?t('One player per line · 4–64 players','Po žaidėją eilutėje · 4–64 žaidėjai'):t('One fixed pair per line · 2–64 teams','Po porą eilutėje · 2–64 komandos'))+'</small><textarea rows="4" id="names" required>'+esc(draft.names)+'</textarea></label><div class="fields">'+number('courts',t('Courts','Aikštelės'),16)+(['Round Robin','Knockout'].includes(draft.format)?'':number('rounds',t('Rounds','Ratai'),32))+number('target',t('First to','Iki taškų'),99)+'</div><p id="error" class="error" role="alert"></p><button class="primary">'+t('Start tournament →','Pradėti turnyrą →')+'</button></section></div></form>';
+  $('setup').oninput=readDraft;
+  app.querySelectorAll('[data-format]').forEach(btn=>btn.onclick=()=>{readDraft();draft.format=btn.dataset.format;setup();app.querySelector('[aria-pressed=true]').focus();});
+  $('setup').onsubmit=e=>{e.preventDefault();readDraft();try{game=create({...draft,title:draft.title||t('Beach session','Paplūdimio turnyras'),names:draft.names.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)});round=0;tab='matches';persist();render();window.scrollTo(0,0);}catch{$('error').textContent=t('Check the roster size and use unique names up to 48 characters each.','Patikrinkite dalyvių skaičių. Vardai turi būti unikalūs, iki 48 simbolių.');}};
+}
+function readDraft(){for(const id of ['title','names','courts','rounds','target'])if($(id))draft[id]=['title','names'].includes(id)?$(id).value:Number($(id).value);}
+const sideName=side=>side.map(id=>game.names[id]).join(' / ');
+const courtLabel=m=>t('Wave','Pamaina')+' '+m.wave+' · '+t('Court','Aikštelė')+' '+m.court;
+function ranking(){
+  return '<h2>'+t('Standings','Lentelė')+'</h2><p>'+rule()+'</p><div class="board"><table><thead><tr>'+['#',rotating(game.format)?t('Player','Žaidėjas'):t('Team','Komanda'),t('Played','Žaista'),t('Wins','Perg.'),'+/−',t('Pts','Tšk.')].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+standings(game).map((r,i)=>'<tr>'+[i+1,esc(r.name),r.played,r.wins,r.diff,r.points].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function rule(){
+  if(rotating(game.format)) return t('Ranked by points scored, then wins and point difference.','Pagal pelnytus taškus, pergales ir taškų skirtumą.');
+  if(game.format==='Knockout')return t('Ranked by stage reached, then wins and point difference.','Pagal pasiektą etapą, pergales ir taškų skirtumą.');
+  return t('Ranked by wins, then point difference and points scored.','Pagal pergales, taškų skirtumą ir pelnytus taškus.')+(game.format==='Swiss'?t(' Each bye adds one ranking win.',' Laisvas ratas reitingui prideda vieną pergalę.'):'');
+}
+function matches(){
+  const r=game.rounds[round], current=round===game.rounds.length-1, done=r.matches.every(m=>m.score);
+  const alert=t('One side must reach','Viena pusė turi surinkti')+' '+game.target+t(' points and win.',' taškų ir laimėti.');
+  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+' / '+game.limit+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label>'+esc(sideName(side))+'<input type="number" aria-label="'+esc(sideName(side))+'" min="0" max="'+game.target+'" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??'')+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="error" role="alert"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Bye','Praleidžia ratą')+' · '+esc(sideName(r.rest))+'</p>':'')+(current&&done?(round+1<game.limit?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(standings(game)[0].name)+'</p>'):'');
+}
+function dashboard(){
+  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(rotating(game.format)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t('courts','aikšt.'))+'<div class="tabs">'+['matches','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+(i?t('Standings','Lentelė'):t('Matches','Rungtynės'))+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():ranking())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;dashboard();});
+  if($('round'))$('round').onchange=e=>{round=Number(e.target.value);dashboard();};
+  app.querySelectorAll('[data-score]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{saveScore(game,Number(f.dataset.score),Array.from(f.querySelectorAll('input'),x=>x.valueAsNumber));persist();dashboard();}catch{f.querySelector('[role=alert]').textContent=t('Enter a winning score of ','Pergalės rezultatas turi būti ')+game.target+t(' and a lower opposing score.','; varžovo rezultatas mažesnis.');}});
+  if($('next'))$('next').onclick=()=>{advance(game);round++;persist();dashboard();};
+  $('reset').onclick=()=>{modal('<h2>'+t('End session?','Užbaigti sesiją?')+'</h2><p>'+t('The roster, matches and scores will be cleared from this session.','Bus pašalinti šios sesijos dalyviai, rungtynės ir rezultatai.')+'</p><button id="clear" class="primary">'+t('End and clear','Užbaigti ir išvalyti')+'</button>');$('clear').onclick=()=>{game=null;draft.names='';draft.title='';persist();$('dialog').close();render();};};
+  $('share').onclick=exportSnapshot;
+}
+function exportSnapshot(){
+  const lines=[game.title,nameOf(game.format),new Date().toLocaleString(lang),'',t('Standings','Lentelė'),rule()];
+  standings(game).forEach((r,i)=>lines.push((i+1)+'. '+r.name+' · '+r.wins+' '+t('wins','perg.')+' · '+r.points+' '+t('points','tšk.')+' · Δ '+r.diff));
+  game.rounds.forEach((r,i)=>{lines.push('',t('Round','Ratas')+' '+(i+1));r.matches.forEach(m=>lines.push(courtLabel(m)+' | '+m.sides.map(sideName).join(' vs ')+' | '+(m.score?.join(' – ')||'—')));if(r.rest.length)lines.push(t('Bye','Laisvi')+' · '+sideName(r.rest));});
+  const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='BeachVolley.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function render(){document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'LT':'EN';game?dashboard():setup();status();}
+$('lang').onclick=()=>{lang=lang==='en'?'lt':'en';try{sessionStorage.setItem('bv.lang',lang);}catch{}render();};
+$('help').onclick=()=>modal('<h2>'+t('Courtside guide','Trumpa atmintinė')+'</h2><p>'+t('Keep this tab open during play. Scores survive a refresh. End session clears the tournament. Export a snapshot to share a copy of the results.','Žaisdami laikykite kortelę atvertą. Atnaujinus puslapį rezultatai išlieka. Užbaigus sesiją turnyras išvalomas. Rezultatais galite dalytis eksportavę suvestinę.')+'</p><p>'+t('On iPhone, use Safari → Share → Add to Home Screen. On Android, choose Install app in the browser menu. Open once online and wait for “Available offline”.','„iPhone“: „Safari“ → Dalytis → Į pradžios ekraną. „Android“ naršyklės meniu pasirinkite diegimą. Pirmą kartą prisijunkite prie interneto ir palaukite užrašo „Veikia be interneto“.')+'</p>');
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ready=true;status();}).catch(()=>{});
