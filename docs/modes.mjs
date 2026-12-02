@@ -30,17 +30,17 @@ export const modes = {
   },
   Rounds: {
     icon: 'rounds', name: 'Single Rounds',
-    en: ['The round system is a shorter version of round robin. Each team is playing every round against another team from the same group. Unlike „Round Robin“, you can play as many rounds as you like. When all players have played against everyone from the same group, it starts over.',
-      'An elimination round, which is set according to the placement in the group, can be started at any time.'],
-    lt: ['Tai trumpesnis ratų sistemos variantas. Kiekviename rate komanda žaidžia su kita savo grupės komanda. Ratų skaičių pasirenkate patys. Kai visi grupės dalyviai sužaidžia tarpusavyje, ciklas prasideda iš naujo.',
-      'Pagal vietas grupėse galima sudaryti atkrintamųjų varžybų poras.']
+    en: ['Play one round at a time. Each team faces a different opponent in its group each round. You choose how many rounds to play, up to one full round robin.',
+      'Once every team has played every other team in its group, the schedule ends. A group of 6 teams can play up to 5 rounds.'],
+    lt: ['Žaidžiama po vieną ratą. Kiekviename rate komanda susitinka su vis kita savo grupės komanda. Galite pasirinkti, kiek ratų žaisti.',
+      'Kai visos grupės komandos tarpusavyje sužaidžia po vieną kartą, tvarkaraštis baigiasi. Pavyzdžiui, 6 komandų grupėje galima žaisti iki 5 ratų.']
   },
   Whist: {
     icon: 'whist',
-    en: ['In this tournament, every player exactly competes one time with each other player and exactly two times against each of the others. So this is the only single player mode that creates a fully balanced schedule. Unfortunately, this mode can only be played with 4n and 4n+1 players. For example: 4,5, 8,9, 12,13, ...,100, 101.',
-      'Perfect for smaller groups of the right size, that would like to make sure that everyone gets the same chance.'],
-    lt: ['Kiekvienas dalyvis su kiekvienu kitu žaidėju vieną kartą žaidžia poroje ir du kartus – priešingose pusėse. Taip visi gauna vienodą tvarkaraštį. Žaidėjų skaičius turi dalytis iš keturių arba būti vienetu didesnis: 4, 5, 8, 9, 12, 13 ir t. t.',
-      'Tinka mažesnėms tinkamo dydžio grupėms, norinčioms visiems užtikrinti vienodas galimybes.']
+    en: ['Over the full schedule, you play alongside every other player once and against each of them twice.',
+      'From 4 to 97 players, the roster size must be a multiple of four or one more: 4, 5, 8, 9, …, 96, 97. The only larger size supported is 101.'],
+    lt: ['Per visą turnyrą su kiekvienu kitu žaidėju vieną kartą žaisite poroje, o du kartus – vienas prieš kitą.',
+      'Kai dalyvių yra nuo 4 iki 97, jų skaičius turi būti keturių kartotinis arba vienetu didesnis: 4, 5, 8, 9, …, 96, 97. Iš didesnių grupių tinka tik 101 žaidėjo grupė.']
   },
   Elimination: {
     icon: 'elimination',
