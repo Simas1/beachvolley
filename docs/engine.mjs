@@ -1,5 +1,22 @@
-export const formats = ['Americano','Mexicano','Round Robin','Swiss','Knockout'];
+export const formats = ['Mexicano','Round Robin','Swiss','Knockout'];
 export const rotating = format => ['Americano','Mexicano'].includes(format);
+
+// A full cycle distributes all available player slots evenly across the roster.
+export function suggestedRounds(players) {
+  const slots = players - players % 4;
+  for (let rounds = 3; rounds <= 64; rounds++) {
+    if ((rounds * slots) % players === 0) return rounds;
+  }
+}
+
+export function tournamentWaves(game) {
+  const first = game.rounds[0].matches.length;
+  const waves = matches => Math.ceil(matches / game.courts);
+  if (game.format !== 'Knockout') return game.limit * waves(first);
+  let total = waves(first);
+  for (let matches = 2 ** (game.limit - 2); matches >= 1; matches /= 2) total += waves(matches);
+  return total;
+}
 
 export function create({title, format, names, courts, rounds, target}) {
   const minimum = rotating(format) ? 4 : 2;
@@ -7,7 +24,7 @@ export function create({title, format, names, courts, rounds, target}) {
   if (!formats.includes(format) || !Array.isArray(names) || !integer(names.length,minimum,64)
       || names.some(n => typeof n !== 'string' || !n.trim() || n.length > 48)
       || new Set(names.map(n => n.trim().toLowerCase())).size !== names.length
-      || !integer(courts,1,16) || !integer(rounds,1,32) || !integer(target,1,99)) throw Error('setup');
+      || !integer(courts,1,16) || !integer(rounds,1,format === 'Mexicano' ? 64 : 32) || !integer(target,1,99)) throw Error('setup');
   const limit = format === 'Round Robin' ? names.length - (names.length % 2 === 0 ? 1 : 0)
     : format === 'Knockout' ? Math.ceil(Math.log2(names.length)) : rounds;
   const s = {title:title.trim().slice(0,64),format,names,courts,limit,target,rounds:[]};

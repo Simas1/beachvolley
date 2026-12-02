@@ -4,10 +4,9 @@ A mobile-first beach volleyball tournament desk in English and Lithuanian. All r
 
 ## Run a session
 
-Enter one player per line for Americano or Mexicano, or one fixed pair per line for Round Robin, Swiss or Knockout. Choose courts and a first-to scoring target. Each scheduled match is one set. Reach the target with at least a two-point lead. At 20–20 in a set to 21, continue until one side leads by two. Each wave uses the available courts once. Complete the wave before moving to the next one.
+Enter one player per line for Mexicano, or one fixed pair per line for Round Robin, Swiss or Knockout. Choose courts and a first-to scoring target. Each scheduled match is one set. Reach the target with at least a two-point lead. At 20–20 in a set to 21, continue until one side leads by two. Each wave uses the available courts once. Complete the wave before moving to the next one.
 
-- **Americano** rotates partners, preferring new partners and opponents. Individual points scored determine the standings.
-- **Mexicano** groups nearby ranked players, rotating partners within each group. Both rotating formats distribute rests among the players with the fewest prior rests.
+- **Mexicano** groups nearby ranked players, rotating partners within each group. The suggested round count is the shortest schedule of at least three rounds that gives everyone the same number of matches. The time estimate multiplies sequential waves by the minutes per match (default 15), excluding breaks.
 - **Round Robin** schedules every pair of teams once, with a rotating bye for odd rosters.
 - **Swiss** pairs by standing, preferring opponents with fewer previous meetings. A bye gives one ranking win without changing match or point totals.
 - **Knockout** seeds in registration order. Top seeds get any first-round byes. Winners advance until one team remains.
