@@ -1,24 +1,28 @@
 # BeachVolley
 
-A mobile-first beach volleyball tournament desk in English and Lithuanian. All runtime assets are served by GitHub Pages. There are no external libraries, services, accounts or build steps.
+An offline, mobile-first volleyball tournament manager. The format catalogue follows the [KickerTool manual](https://tournament.app/manual/kickertool/modes/). The draws and tables run locally, with no accounts, server or runtime dependencies.
 
-## Run a session
+## Formats
 
-Enter one player per line for Mexicano, or one fixed pair per line for Round Robin, Swiss or Knockout. Choose courts and a first-to scoring target. Each scheduled match is one set. Reach the target with at least a two-point lead. At 20–20 in a set to 21, continue until one side leads by two. Each wave uses the available courts once. Complete the wave before moving to the next one.
+| Starting format | Draw and ranking |
+| --- | --- |
+| Monster-DYP | Random doubles. Later draws prioritize rest distribution and fresh partnerships, followed by opponent variety and team balance. Rank by adjusted average match points, opponent average, set difference and rally difference. Late arrivals can fill a match with resting players. Pause, resume or withdraw players from future draws. |
+| Swiss System | Monrad or Dutch pairings, no rematches, optional scored byes. Standings use match points and two levels of Buchholz. The stage closes when no legal complete round remains. |
+| Round Robin | Full circle schedule from the start, optionally split into groups. Scores may be entered in any round. |
+| Rounds | Draw a round of the circle schedule at a time, up to a complete cycle in each group. |
+| Whist | Every pair plays together exactly once and on opposing sides twice. Supported fields are 4n and 4n+1 up to 97, plus 101. The fixed schedules use mathematical starters from [Bill Butler](https://www.durangobill.com/BridgeCyclicSolutions.html), including the nine-player design attributed there to J. D. A. Wiseman. |
+| Last One Standing | Each loss costs a life. Choose rotating players or fixed teams. With fewer than four rotating players, play singles. The last surviving participant wins. |
+| Elimination | Seeded single-elimination bracket with first-round byes and an optional third-place match. |
+| Double Elimination | Upper and lower brackets meet in one grand final. |
 
-- **Mexicano** groups nearby ranked players, rotating partners within each group. The suggested round count is the shortest schedule of at least three rounds that gives everyone the same number of matches. The time estimate multiplies sequential waves by the minutes per match (default 15), excluding breaks.
-- **Round Robin** schedules every pair of teams once, with a rotating bye for odd rosters.
-- **Swiss** pairs by standing, preferring opponents with fewer previous meetings. A bye gives one ranking win without changing match or point totals.
-- **Knockout** seeds in registration order. Top seeds get any first-round byes. Winners advance until one team remains.
+After qualification, start a seeded elimination bracket, double elimination, or **Direct Playoffs** (adjacent places). **Lord Have Mercy** forms doubles from an even individual field and splits winning partners before their next match. Queued rounds use the configured courts in waves. Duration estimates count parallel matches once per wave and exclude breaks.
 
-Scores can be corrected until the next round starts. Export a text snapshot to share current results and generated rounds. Copies remain independent. Tournament data lives in the current tab’s session storage. Browsers can restore sessions. Use **End session** to explicitly erase a tournament. Downloaded copies remain with their recipients.
+BeachVolley uses one volleyball set per match with a two-point winning margin. A match win earns two ranking points. Draw searches implement the published priorities independently. KickerTool's exact internal weights and random draws have not been independently verified. Foosball-specific match options and overlapping-round pre-draw are outside this implementation.
 
-## GitHub Pages
+## Session and installation
 
-In repository **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, select **main** and **/docs**, then **Save**. GitHub publishes changes pushed to that folder. Open https://simas1.github.io/beachvolley/ after deployment.
+Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share → Add to Home Screen**. In Android use the browser's install action. Load the installed app online until **Available offline** appears. The service worker caches application files. Rosters and scores use session storage; **End session** clears them. Export a text snapshot to share a static copy.
 
-For iPhone, open in Safari and use **Share → Add to Home Screen**. On Android use the install option in the browser menu. Open the installed app online once and wait for **Available offline** before leaving the network. The service worker caches only the application files. Bump the cache version in docs/sw.js whenever changing the app shell.
+## Run or publish
 
-## Local development
-
-Run `python3 -m http.server 8000 --directory docs` and open http://localhost:8000/. Run `node --test` with Node 22 or later to exercise tournament logic.
+Run `node --test` with Node 22 or later. Run `python3 -m http.server 8000 --directory docs` for a local preview. GitHub Pages serves the **main** branch's **/docs** folder. Bump the service worker cache version whenever the app shell changes.

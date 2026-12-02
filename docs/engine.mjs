@@ -1,133 +1,224 @@
-export const formats = ['Mexicano','Round Robin','Swiss','Knockout'];
-export const rotating = format => ['Americano','Mexicano'].includes(format);
-
-// A full cycle distributes all available player slots evenly across the roster.
-export function suggestedRounds(players) {
-  const slots = players - players % 4;
-  for (let rounds = 3; rounds <= 64; rounds++) {
-    if ((rounds * slots) % players === 0) return rounds;
+import * as legacy from './legacy.mjs';
+import {mixed,swiss,shuffled,history} from './draws.mjs';
+import {bracket,bracketDraw} from './bracket.mjs';
+import {whist,whistSizes} from './whist.mjs';
+export const formats=['Monster-DYP','Swiss System','Round Robin','Rounds','Whist','Last One Standing','Elimination','Double Elimination'];
+export const playoffs=['Elimination','Double Elimination','Direct Playoffs','Lord Have Mercy'];
+export const rotating=f=>['Monster-DYP','Last One Standing','Whist','Lord Have Mercy','Americano','Mexicano'].includes(f);
+export const suggestedRounds=legacy.suggestedRounds;
+const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+export function create(options) {
+  const {title,format,names,courts,rounds,target,lives=3,shuffle=true,dutch=false,fixed=false,solo=false,groups=1,byeRating=false,bronze=false}=options;
+  const n=names.length;
+  if(!formats.includes(format)||!integer(n,rotating(format)&&!fixed?4:2,format==='Whist'?101:64)
+    ||names.some(v=>!v.trim()||v.length>48)||new Set(names.map(x=>x.trim().toLowerCase())).size!==n
+    ||!integer(courts,1,25)||!integer(target,1,99)||!integer(rounds,1,101)||!integer(lives,1,12))throw Error('setup');
+  if(format==='Whist'&&!whistSizes.includes(n))throw Error('whist');
+  const ids=names.map((_,i)=>i), cycle=n-(n%2===0?1:0);
+  const g={version:2,title,format,names,courts,target,lives,dutch,fixed,solo,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
+  if(['Round Robin','Whist'].includes(format))g.limit=cycle;
+  if(['Rounds','Swiss System'].includes(format))g.limit=Math.min(rounds,cycle);
+  if(['Round Robin','Rounds'].includes(format)&&groups>1){
+    if(!integer(groups,2,Math.floor(n/2)))throw Error('groups');
+    g.groups=Array.from({length:groups},(_,i)=>g.order.filter((_,j)=>j%groups===i));
+    const maxCycle=Math.max(...g.groups.map(entries=>entries.length-1+entries.length%2));
+    g.limit=format==='Rounds'?Math.min(rounds,maxCycle):maxCycle;
   }
+  if(format==='Last One Standing')g.limit=null;
+  if(['Elimination','Double Elimination'].includes(format))installTree(g,g.order.map(id=>[id]));
+  advance(g);
+  if(!options.preview&&['Round Robin','Whist'].includes(format)){
+    while(g.rounds.length<g.limit)advance(g);
+  }
+  return g;
 }
-
-export function tournamentWaves(game) {
-  const first = game.rounds[0].matches.length;
-  const waves = matches => Math.ceil(matches / game.courts);
-  if (game.format !== 'Knockout') return game.limit * waves(first);
-  let total = waves(first);
-  for (let matches = 2 ** (game.limit - 2); matches >= 1; matches /= 2) total += waves(matches);
-  return total;
+function installTree(g,sides){
+  g.tree=bracket(sides,g.format==='Double Elimination',g.format==='Lord Have Mercy',g.bronze);
+  g.limit=Math.max(...g.tree.map(node=>node.depth));
 }
-
-export function create({title, format, names, courts, rounds, target}) {
-  const minimum = rotating(format) ? 4 : 2;
-  const integer = (value,min,max) => Number.isInteger(value) && value >= min && value <= max;
-  if (!formats.includes(format) || !Array.isArray(names) || !integer(names.length,minimum,64)
-      || names.some(n => typeof n !== 'string' || !n.trim() || n.length > 48)
-      || new Set(names.map(n => n.trim().toLowerCase())).size !== names.length
-      || !integer(courts,1,16) || !integer(rounds,1,format === 'Mexicano' ? 64 : 32) || !integer(target,1,99)) throw Error('setup');
-  const limit = format === 'Round Robin' ? names.length - (names.length % 2 === 0 ? 1 : 0)
-    : format === 'Knockout' ? Math.ceil(Math.log2(names.length)) : rounds;
-  const s = {title:title.trim().slice(0,64),format,names,courts,limit,target,rounds:[]};
-  advance(s);
-  return s;
+function circle(order,r){
+  const ring=order.slice();if(ring.length%2)ring.push(null);
+  for(let i=0;i<r;i++)ring.splice(1,0,ring.pop());
+  const pairs=[];
+  for(let i=0;i<ring.length/2;i++)if(ring[i]!==null&&ring.at(-1-i)!==null)pairs.push([[ring[i]],[ring.at(-1-i)]]);
+  return pairs;
 }
-
-export function standings(s) {
-  const rows = s.names.map((name,id) => ({id,name,played:0,wins:0,points:0,diff:0,byes:0,stage:0}));
-  for (const [r, round] of s.rounds.entries()) {
-    for (const id of round.rest) {
-      rows[id].byes++;
-      if (s.format === 'Knockout') rows[id].stage = r+1;
+export function standings(g){
+  if(!g.version)return legacy.standings(g);
+  const rows=g.names.map((name,id)=>({name,id,played:0,wins:0,losses:0,points:0,diff:0,byes:0,stage:0,opponents:[],lives:g.lives}));
+  for(const [index,round] of g.rounds.entries()){
+    for(const id of round.rest){
+      const r=rows[id];r.byes++;
+      if(g.byeRating&&['Swiss System','Round Robin','Rounds'].includes(g.format)){
+        r.played++;r.wins++;r.points+=2;r.diff+=g.target-Math.ceil(g.target/2);
+      }
     }
-    for (const {sides,score} of round.matches) {
-      if (!score) continue;
-      sides.forEach((side,i) => side.forEach(id => {
-        const row = rows[id], delta = score[i]-score[1-i];
-        row.played++; row.points += score[i]; row.diff += delta;
-        if (delta > 0) { row.wins++; row.stage = r+1; }
+    for(const m of round.matches){
+      if(!m.score)continue;
+      m.sides.forEach((side,i)=>side.forEach(id=>{
+        const r=rows[id],delta=m.score[i]-m.score[1-i];
+        r.played++;r.diff+=delta;r.opponents.push(...m.sides[1-i]);r.stage=index+1;
+        if(delta>0){r.wins++;r.points+=2;}else{r.losses++;r.lives--;}
       }));
     }
   }
-  const swiss = row => row.wins + (s.format === 'Swiss' ? row.byes : 0);
-  return rows.sort((a,b) => (s.format === 'Knockout' && b.stage-a.stage)
-    || (rotating(s.format) && b.points-a.points) || swiss(b)-swiss(a)
-    || b.diff-a.diff || b.points-a.points || a.id-b.id);
+  const active=rows.filter(r=>!g.members?.[r.id]?.joined&&!g.members?.[r.id]?.status);
+  const minimum=active.length?0.75*Math.min(active.length,active.reduce((a,r)=>a+r.played,0)/active.length):0;
+  const fieldPoints=rows.reduce((a,r)=>a+r.points,0)/Math.max(1,rows.reduce((a,r)=>a+r.played,0));
+  for(const r of rows){
+    r.average=r.played?r.points/r.played:0;
+    const member=g.members?.[r.id];
+    const correction=member&&(member.status||(member.joined&&!member.qualified))?Math.max(0,minimum-r.played):0;
+    r.minimum=minimum;
+    r.fair=r.played?(r.points-correction*fieldPoints)/r.played:0;r.corrected=correction>0;
+    r.bh=r.opponents.reduce((a,id)=>a+rows[id].points,0);
+  }
+  for(const r of rows){
+    r.bh2=r.opponents.reduce((a,id)=>a+rows[id].bh,0);
+    r.oppAverage=r.opponents.reduce((a,id)=>a+rows[id].average,0)/Math.max(1,r.opponents.length);
+  }
+  const rank=g.order;
+  if(g.previous)rows.splice(0,rows.length,...rows.filter(r=>rank.includes(r.id)));
+  if(g.format==='Direct Playoffs'){
+    const places=new Map(rank.map((id,i)=>[id,i]));
+    for(const m of g.rounds[0]?.matches||[])if(m.score&&m.score[1]>m.score[0]){
+      const a=m.sides[0][0],b=m.sides[1][0];places.set(a,rank.indexOf(b));places.set(b,rank.indexOf(a));
+    }
+    return rows.sort((a,b)=>places.get(a.id)-places.get(b.id));
+  }
+  const margin=r=>r.wins-r.losses;
+  function keys(r){
+    if(g.format==='Monster-DYP')return [r.fair,r.oppAverage,margin(r),r.diff];
+    if(g.format==='Swiss System')return [r.points,r.bh,r.bh2];
+    if(g.format==='Last One Standing')return [r.lives,r.stage,margin(r),r.diff];
+    if(g.tree){
+      const finalId=g.tree.findLastIndex(node=>node.label!=='bronze');
+      const decisions=g.rounds.at(-1)?.matches||[];
+      for(const m of decisions){
+        if(!m.score||!m.sides.flat().includes(r.id))continue;
+        const won=m.sides[Number(m.score[1]>m.score[0])].includes(r.id);
+        if(m.node===finalId)return [4+Number(won),r.stage];
+        if(g.tree[m.node].label==='bronze')return [2+Number(won),r.stage];
+      }
+      return [0,r.stage];
+    }
+    return [r.points,margin(r),r.diff];
+  }
+  for(const r of rows)r.keys=keys(r);
+  return rows.sort((a,b)=>{for(let i=0;i<a.keys.length;i++)if(a.keys[i]!==b.keys[i])return b.keys[i]-a.keys[i];return rank.indexOf(a.id)-rank.indexOf(b.id);});
+}
+export function complete(g){
+  if(!g.rounds.length||g.rounds.some(r=>r.matches.some(m=>!m.score)))return false;
+  if(g.format==='Last One Standing')return standings(g).filter(r=>r.lives>0).length===1;
+  return g.rounds.length>=g.limit;
+}
+function alivePairs(g,rows){
+  if(g.fixed){
+    const ranked=shuffled(rows).sort((a,b)=>a.byes-b.byes);
+    if(ranked.length%2)ranked.shift();
+    const rank=new Map(rows.map((row,i)=>[row.id,i]));
+    const pool=ranked.map(r=>r.id).sort((a,b)=>rank.get(a)-rank.get(b)),half=pool.length/2,h=history(g);
+    if(!g.rounds.length)return pool.slice(0,half).map((id,i)=>[[id],[pool[i+half]]]);
+    const pairs=[];
+    while(pool.length){
+      const a=pool.shift();pool.sort((b,c)=>h.opponent(a,b)-h.opponent(a,c)||Math.abs(rank.get(a)-rank.get(b))-Math.abs(rank.get(a)-rank.get(c)));
+      pairs.push([[a],[pool.shift()]]);
+    }
+    return pairs;
+  }
+  if(rows.length>=4)return mixed(g,rows);
+  const h=history(g);
+  const pairs=rows.flatMap((a,i)=>rows.slice(i+1).map(b=>[a,b]));
+  pairs.sort(([a,b],[c,d])=>h.opponent(a.id,b.id)-h.opponent(c.id,d.id)||a.played+b.played-c.played-d.played);
+  return [pairs[0].map(r=>[r.id])];
+}
+export function advance(g){
+  if(!g.version)return legacy.advance(g);
+  if((!['Round Robin','Whist'].includes(g.format)&&g.rounds.at(-1)?.matches.some(m=>!m.score))||(g.limit&&g.rounds.length>=g.limit)||complete(g))throw Error('round');
+  const r=g.rounds.length;
+  let rows=['Round Robin','Whist'].includes(g.format)?g.order.map(id=>({id})):standings(g),sides,assigned;
+  if(g.tree)assigned=bracketDraw(g,r+1);
+  else if(g.format==='Whist')sides=whist(g.order,r);
+  else if(g.format==='Direct Playoffs')sides=g.order.flatMap((id,i)=>i%2===0&&i+1<g.order.length?[[[id],[g.order[i+1]]]]:[]);
+  else if(g.format==='Swiss System'){
+    sides=swiss(g,rows);
+    if(!sides.length){g.limit=r;return;}
+  }else if(g.format==='Last One Standing'){rows=rows.filter(x=>x.lives>0);sides=alivePairs(g,rows);}
+  else if(g.format==='Monster-DYP'){
+    rows=rows.filter(x=>!g.members?.[x.id]?.status);
+    if(rows.length<4)throw Error('four');
+    sides=mixed(g,rows);
+  }else if(g.groups)sides=g.groups.flatMap(group=>r<group.length-1+group.length%2?circle(group,r):[]);
+  else sides=circle(g.order,r);
+  const matches=(assigned||sides.map(sides=>({sides}))).map((m,i)=>({...m,court:i%g.courts+1,wave:1+Math.floor(i/g.courts),score:null}));
+  const used=new Set(matches.flatMap(m=>m.sides.flat()));
+  const scheduled=g.groups?new Set(g.groups.filter(group=>r<group.length-1+group.length%2).flat()):null;
+  const rest=g.tree?[]:rows.filter(x=>!used.has(x.id)&&(!scheduled||scheduled.has(x.id))).map(x=>x.id);
+  g.rounds.push({rest,matches});
+}
+export function saveScore(g,index,score,round=g.rounds.length-1){
+  if(round!==g.rounds.length-1&&!['Round Robin','Whist'].includes(g.format))throw Error('round');
+  legacy.saveScore({...g,rounds:[g.rounds[round]]},index,score);
+  if(g.format==='Monster-DYP'&&g.members){
+    for(const row of standings(g)){
+      const member=g.members[row.id];
+      if(member?.joined&&row.played>0&&row.played>=row.minimum)member.qualified=true;
+    }
+  }
+}
+export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
+  if(!playoffs.includes(mode)||g.previous||g.tree||g.rounds.some(r=>r.matches.some(m=>!m.score)))throw Error('stage');
+  let order=standings(g).filter(r=>!g.members?.[r.id]?.status).map(r=>r.id);
+  if(g.groups){
+    const pools=g.groups.map(group=>order.filter(id=>group.includes(id)));
+    order=Array.from({length:Math.max(...pools.map(p=>p.length))},(_,i)=>pools.map(pool=>pool[i]).filter(id=>id!==undefined)).flat();
+  }
+  if(order.length<2)throw Error('stage');
+  if(mode==='Lord Have Mercy'&&(!(rotating(g.format)||g.solo)||order.length%2||order.length<4))throw Error('pairs');
+  const stage={...g,format:mode,bronze,previous:g,groups:undefined,members:undefined,order,rounds:[],limit:1};
+  if(mode!=='Direct Playoffs'){
+    let teams=order.map(id=>[id]);
+    if(mode==='Lord Have Mercy'){
+      const half=order.length/2;
+      if(seeding==='random'||seeding==='adjacent'){
+        const ids=seeding==='random'?shuffled(order):order;
+        teams=ids.filter((_,i)=>i%2===0).map((id,i)=>[id,ids[2*i+1]]);
+      }else{
+        const bottom=order.slice(half);
+        const partners=seeding==='ends'?bottom.reverse():seeding==='half-random'?shuffled(bottom):bottom;
+        teams=order.slice(0,half).map((id,i)=>[id,partners[i]]);
+      }
+    }
+    installTree(stage,teams);
+  }
+  advance(stage);return stage;
+}
+export function tournamentWaves(g){
+  if(!g.version)return legacy.tournamentWaves(g);
+  if(g.tree)return Array.from({length:g.limit},(_,i)=>Math.ceil(g.tree.filter(n=>n.depth===i+1).length/g.courts)).reduce((a,b)=>a+b,0);
+  if(g.format==='Last One Standing')return null;
+  if(g.groups)return Array.from({length:g.limit},(_,i)=>Math.ceil(g.groups.reduce((n,ids)=>n+(i<ids.length-1+ids.length%2?Math.floor(ids.length/2):0),0)/g.courts)).reduce((a,b)=>a+b,0);
+  return g.limit*Math.ceil(g.rounds[0].matches.length/g.courts);
 }
 
-function meetings(s,a,b,partners) {
-  let total = 0;
-  for (const round of s.rounds) for (const {sides} of round.matches) {
-    const i = sides.findIndex(side => side.includes(a));
-    if (i !== -1 && sides[partners ? i : 1-i].includes(b)) total++;
-  }
-  return total;
-}
-
-function rotatePlayers(s,rows) {
-  // Seat the most-rested players first. Mexicano groups nearby ranks.
-  rows.sort((a,b) => b.byes-a.byes);
-  const pool = rows.splice(0,rows.length-rows.length%4).map(row => row.id);
-  if (s.format === 'Mexicano') {
-    const order = standings(s).map(row => row.id);
-    pool.sort((a,b) => order.indexOf(a)-order.indexOf(b));
-  }
-  const sides = [];
-  while (pool.length) {
-    const a = pool.shift();
-    const group = s.format === 'Mexicano' ? pool.splice(0,3) : pool;
-    function take(cost) {
-      let best = 0;
-      for (let i=1;i<group.length;i++) if (cost(group[i]) < cost(group[best])) best=i;
-      return group.splice(best,1)[0];
+export function checkIn(g,name){
+  name=name.trim();
+  const swissOpen=g.format==='Swiss System'&&g.rounds.length===1&&g.rounds[0].matches.some(m=>!m.score);
+  if((g.format!=='Monster-DYP'&&!swissOpen)||!name||name.length>48||g.names.length>=64||g.names.some(n=>n.toLowerCase()===name.toLowerCase()))throw Error('name');
+  const id=g.names.length;
+  (g.members??={})[id]={joined:g.rounds.length};
+  g.names.push(name);g.order.push(id);
+  const round=g.rounds.at(-1);round.rest.push(id);
+  const waiting=round.rest.filter(id=>!g.members[id]?.status);
+  if(swissOpen){
+    if(waiting.length>=2){
+      const [a,b]=waiting,i=round.matches.length;
+      round.matches.push({sides:[[a],[b]],score:null,wave:1+Math.floor(i/g.courts),court:i%g.courts+1});
+      round.rest=round.rest.filter(id=>id!==a&&id!==b);
     }
-    const b = take(id => meetings(s,a,id,true));
-    const c = take(id => meetings(s,a,id,false)+meetings(s,b,id,false));
-    const d = take(id => 4*meetings(s,c,id,true)+meetings(s,a,id,false)+meetings(s,b,id,false));
-    sides.push([[a,b],[c,d]]);
+  }else if(waiting.length>=4){
+    const drawn=shuffled(waiting).slice(0,4),i=round.matches.length;
+    round.matches.push({sides:[drawn.slice(0,2),drawn.slice(2)],score:null,wave:1+Math.floor(i/g.courts),court:i%g.courts+1});
+    round.rest=round.rest.filter(id=>!drawn.includes(id));
   }
-  return {sides,rest:rows.map(row => row.id)};
-}
-
-export function advance(s) {
-  const r = s.rounds.length, previous = s.rounds.at(-1);
-  if (r >= s.limit || previous?.matches.some(m => !m.score)) throw Error('round');
-  let sides = [], rest = [];
-  const rows = standings(s);
-  if (rotating(s.format)) ({sides,rest} = rotatePlayers(s,rows));
-  else if (s.format === 'Round Robin') {
-    const ring = s.names.map((_,i) => i);
-    if (ring.length%2) ring.push(null);
-    for (let i=0;i<r;i++) ring.splice(1,0,ring.pop());
-    for (let i=0;i<ring.length/2;i++) {
-      const pair = [ring[i],ring.at(-1-i)];
-      if (pair.includes(null)) rest.push(pair.find(id => id !== null));
-      else sides.push(pair.map(id => [id]));
-    }
-  } else if (s.format === 'Knockout') {
-    const pool = previous ? [...previous.rest,...previous.matches.map(m => m.sides[Number(m.score[1]>m.score[0])][0])] : rows.map(row=>row.id);
-    if (!r) rest = pool.splice(0,2**s.limit-pool.length);
-    while (pool.length) sides.push([[pool.shift()],[pool.pop()]]);
-  } else {
-    if (rows.length%2) {
-      const fewest = Math.min(...rows.map(row => row.byes));
-      const bye = rows.findLastIndex(row=>row.byes===fewest);
-      rest.push(rows.splice(bye,1)[0].id);
-    }
-    while (rows.length) {
-      const a = rows.shift();
-      let best = 0;
-      for (let i=1;i<rows.length;i++) if (meetings(s,a.id,rows[i].id,false)<meetings(s,a.id,rows[best].id,false)) best=i;
-      sides.push([[a.id],[rows.splice(best,1)[0].id]]);
-    }
-  }
-  s.rounds.push({rest,matches:sides.map((sides,i)=>({sides,court:i%s.courts+1,wave:Math.floor(i/s.courts)+1,score:null}))});
-}
-
-export function saveScore(s,index,score) {
-  if (!Array.isArray(score) || score.length !== 2 || score.some(n => !Number.isSafeInteger(n) || n < 0)) throw Error('score');
-  const winner = Math.max(...score);
-  const loser = Math.min(...score);
-  // Play stops at the first rally that reaches the target with a two-point lead.
-  if (winner !== Math.max(s.target, loser + 2)) throw Error('score');
-  s.rounds.at(-1).matches[index].score = [...score];
 }

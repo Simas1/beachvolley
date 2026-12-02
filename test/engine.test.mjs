@@ -1,67 +1,94 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {create,formats,rotating,advance,saveScore,standings,suggestedRounds,tournamentWaves} from '../docs/engine.mjs';
-
-const setup=(format,n,courts=2)=>create({format,names:Array.from({length:n},(_,i)=>'Entry '+i),courts,rounds:6,target:21,title:'Test'});
-for(const format of formats) for(const n of rotating(format)?[4,7,12]:[2,3,6,9]){
-  test(format+' with '+n+' entries',()=>{
-    const s=setup(format,n), pairs=new Set();
-    for(let i=0;i<s.limit;i++){
-      const r=s.rounds[i], assigned=r.matches.flatMap(m=>m.sides.flat());
-      assert.equal(new Set([...assigned,...r.rest]).size,assigned.length+r.rest.length);
-      if(format!=='Knockout'||i===0) assert.equal(assigned.length+r.rest.length,n);
-      assert.throws(()=>advance(s));
-      for(const [j,m] of r.matches.entries()){
-        assert.equal(m.wave,1+Math.floor(j/s.courts));assert.equal(m.court,1+j%s.courts);
-        if(format==='Round Robin'){const p=m.sides.flat().sort().join(',');assert.ok(!pairs.has(p));pairs.add(p);}
-        saveScore(s,j,[21,17]);
-      }
-      if(i+1<s.limit)advance(s);
+import {create,formats,saveScore,standings,advance,complete,startPlayoff,checkIn,tournamentWaves} from '../docs/engine.mjs';
+import {whistSizes,whist} from '../docs/whist.mjs';
+const setup=(format,n,extra={})=>create({format,names:Array.from({length:n},(_,i)=>'Entry '+i),courts:2,rounds:5,target:21,title:'Test',shuffle:false,...extra});
+function finish(g){
+  let iterations=0;
+  while(!complete(g)){
+    assert.ok(++iterations<150);
+    for(const [ri,r] of g.rounds.entries()){
+      const slots=r.matches.flatMap(m=>m.sides.flat());
+      assert.equal(new Set(slots).size,slots.length);
+      for(const [i,m] of r.matches.entries())if(!m.score)saveScore(g,i,i%2?[20,22]:[21,15],ri);
     }
-    assert.throws(()=>advance(s));
-    if(format==='Round Robin')assert.equal(pairs.size,n*(n-1)/2);
-    if(format==='Knockout')assert.equal(standings(s)[0].id,s.rounds.at(-1).matches[0].sides[0][0]);
-    if(rotating(format)){const rests=standings(s).map(r=>r.byes);assert.ok(Math.max(...rests)-Math.min(...rests)<=1);}
-  });
-}
-test('Score limits, corrections and standings',()=>{
-  const s=setup('Mexicano',4);
-  for(const score of [[21,21],[15,11],[22,15],[21,-1],[21,1.5]])assert.throws(()=>saveScore(s,0,score));
-  saveScore(s,0,[21,10]);saveScore(s,0,[19,21]);
-  const rows=standings(s);assert.equal(rows[0].points,21);assert.equal(rows[3].points,19);assert.equal(rows[0].played,1);
-});
-test('Four-player Mexicano changes partners through three rounds',()=>{
-  const s=setup('Mexicano',4),partners=new Set();
-  for(let i=0;i<3;i++){for(const pair of s.rounds[i].matches[0].sides) partners.add([...pair].sort().join());saveScore(s,0,[21,3]);advance(s);}
-  assert.equal(partners.size,6);
-});
-
-test('Sets finish on the first winning rally, including extended play',()=>{
-  const s=setup('Mexicano',8);
-  for(const score of [[21,20],[23,20],[19,22],[22,22]]) assert.throws(()=>saveScore(s,0,score));
-  for(const score of [[21,19],[20,22],[23,21],[42,40]]) saveScore(s,0,score);
-  assert.equal(standings(s)[0].points,42);
-  s.target=15;
-  assert.throws(()=>saveScore(s,0,[15,14]));
-  saveScore(s,0,[14,16]);
-});
-
-test('Suggested Mexicano schedules give every player equal matches for all roster sizes',()=>{
-  for(let n=4;n<=64;n++){
-    const rounds=suggestedRounds(n);
-    const s=create({format:'Mexicano',title:'Test',names:Array.from({length:n},(_,i)=>String(i)),courts:2,rounds,target:21});
-    let waves=0;
-    for(let i=0;i<rounds;i++){
-      if(i)advance(s);
-      const matches=s.rounds[i].matches;
-      waves+=matches.at(-1).wave;
-      matches.forEach((_,j)=>saveScore(s,j,[21,18]));
-    }
-    assert.equal(new Set(standings(s).map(row=>row.played)).size,1);
-    assert.equal(tournamentWaves(s),waves);
+    if(!complete(g))advance(g);
   }
-  assert.equal(suggestedRounds(6),3);
+  return standings(g);
+}
+for(const f of formats)test(f+' reaches a result for a non-power-of-two field',()=>{
+  const g=setup(f,f==='Whist'?9:7);
+  const rows=finish(g);
+  if(g.tree)assert.equal(g.rounds.flatMap(r=>r.matches).length,f==='Elimination'?6:12);
+  if(f==='Last One Standing')assert.equal(rows.filter(r=>r.lives>0).length,1);
+  if(f==='Swiss System'||f==='Round Robin'||f==='Rounds'){
+    const pairs=g.rounds.flatMap(r=>r.matches.map(m=>m.sides.flat().sort().join()));
+    assert.equal(new Set(pairs).size,pairs.length);
+  }
 });
-test('Knockout estimate follows byes and shrinking later rounds',()=>{
-  assert.equal(tournamentWaves(setup('Knockout',9,2)),5);
+test('Every published Whist size has exactly one partnership and two oppositions for every pair',()=>{
+  for(const n of whistSizes){
+    if(n===100)continue;
+    const ids=Array.from({length:n},(_,i)=>i),partners=new Map(),opponents=new Map();
+    function add(map,a,b){const k=Math.min(a,b)*n+Math.max(a,b);map.set(k,(map.get(k)||0)+1);}
+    for(let r=0;r<n-1+n%2;r++)for(const [a,b] of whist(ids,r)){add(partners,...a);add(partners,...b);for(const x of a)for(const y of b)add(opponents,x,y);}
+    assert.equal(partners.size,n*(n-1)/2);assert.equal(opponents.size,partners.size);
+    assert.deepEqual([...new Set(partners.values())],[1]);assert.deepEqual([...new Set(opponents.values())],[2]);
+  }
+});
+test('Monster-DYP balances rests and rewards match results',()=>{
+  const g=setup('Monster-DYP',6,{rounds:6});const rows=finish(g);
+  assert.ok(rows.every(r=>r.played===4&&r.points===2*r.wins));
+  for(let i=1;i<6;i++)assert.ok(g.rounds[i].rest.every(id=>!g.rounds[i-1].rest.includes(id)));
+});
+test('Late check-in fills a match and keeps previous results',()=>{
+  const g=setup('Monster-DYP',7);saveScore(g,0,[21,5]);checkIn(g,'Late');
+  assert.equal(g.rounds[0].matches.length,2);assert.equal(g.rounds[0].rest.length,0);finish(g);
+});
+for(const f of ['Direct Playoffs','Lord Have Mercy','Elimination','Double Elimination'])test(f+' follows qualifying standings',()=>{
+  const g=setup('Whist',8);finish(g);const stage=startPlayoff(g,f);finish(stage);assert.equal(stage.previous,g);
+  if(f==='Lord Have Mercy'){
+    const winners=stage.rounds[0].matches.map(m=>m.sides[Number(m.score[1]>m.score[0])]);
+    for(const pair of stage.rounds[1].matches[0].sides)assert.ok(winners.every(w=>w.some(id=>pair.includes(id))));
+  }
+});
+test('Win-by-two and round robin out-of-order scoring survive a session reload',()=>{
+  const g=JSON.parse(JSON.stringify(setup('Round Robin',5)));
+  assert.equal(g.rounds.length,5);assert.throws(()=>saveScore(g,0,[21,20],2));saveScore(g,0,[22,20],2);
+  assert.equal(tournamentWaves(g),5);
+});
+test('Group rounds stay in their pools, including uneven groups',()=>{
+  const g=setup('Round Robin',9,{groups:2});
+  const rows=finish(g);
+  assert.equal(g.rounds.flatMap(r=>r.matches).length,16);
+  for(const row of rows)assert.equal(row.played,g.groups.find(p=>p.includes(row.id)).length-1);
+  const p=startPlayoff(g,'Direct Playoffs');
+  assert.equal(p.order.length,9);finish(p);
+});
+test('Third place is a separate result and both Lord Have Mercy winners share first',()=>{
+  const g=setup('Whist',16);finish(g);
+  const stage=startPlayoff(g,'Lord Have Mercy',{bronze:true});
+  const rows=finish(stage);assert.equal(stage.rounds.at(-1).matches.length,2);
+  assert.equal(rows.filter(r=>r.keys[0]===5).length,2);
+  assert.equal(rows.filter(r=>r.keys[0]===3).length,2);
+});
+test('Swiss never repeats and preserves both first-round pairing styles',()=>{
+  for(const dutch of [false,true]){
+    const g=setup('Swiss System',8,{dutch,rounds:7});
+    assert.deepEqual(g.rounds[0].matches[0].sides,[[0],[dutch?4:1]]);
+    finish(g);
+    const pairs=g.rounds.flatMap(r=>r.matches.map(m=>m.sides.flat().sort().join(',')));
+    assert.equal(new Set(pairs).size,pairs.length);
+  }
+});
+test('Unsupported Whist fields are rejected, including 100',()=>{
+  for(const n of [6,7,10,100])assert.throws(()=>setup('Whist',n),/whist/);
+});
+test('All bracket sizes give one champion and exactly one grand final',()=>{
+  for(let n=2;n<=64;n++){
+    const g=setup('Double Elimination',n);
+    const rows=finish(g);
+    assert.equal(g.tree.length,2*n-2);
+    assert.equal(rows.filter(r=>r.keys[0]===5).length,1);
+  }
 });
