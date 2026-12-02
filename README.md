@@ -25,4 +25,4 @@ Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share
 
 ## Run or publish
 
-Run `node --test` with Node 22 or later. Run `python3 -m http.server 8000 --directory docs` for a local preview. GitHub Pages serves the **main** branch's **/docs** folder. Bump the service worker cache version whenever the app shell changes.
+Run `node --test` with Node 22 or later. Run `python3 -m http.server 8000 --directory docs` for a local preview. GitHub Actions publishes the app to Pages on changes to the app or its publishing files on main. The footer and offline cache use the same release number, calculated from the number of commits affecting those files. Local source previews show v-dev. To preview a release build, run `node scripts/build-pages.mjs` and serve the dist folder.
