@@ -1,32 +1,32 @@
-// Display names and English descriptions follow the supplied Tournament Modes cards.
+// Mode descriptions are localized for the tournament rules supported by BeachVolley.
 export const modes = {
   'Swiss System': {
     icon: 'swiss',
-    en: ['In a Swiss System tournament, the calculation of rounds will be based on the strengths of the participants. In principle, every team is up against every other team, but the opponents are drawn in a way, that the teams preferably play against teams next to them in the table. This leads to a meaningful table after a few rounds.',
-      'Perfect for big tournaments where without enough time for a Round Robin.'],
-    lt: ['Šveicariškoje sistemoje varžovai parenkami pagal dalyvių rezultatus. Komandos dažniausiai žaidžia su artimiausiais kaimynais turnyro lentelėje. Taip jau po kelių ratų išryškėja dalyvių pajėgumas.',
-      'Tinka dideliems turnyrams, kai neužtenka laiko visiems sužaisti tarpusavyje.']
+    en: ["Play a planned number of rounds. After the opening draw, players or teams face opponents with similar match points. Monrad favours neighbours in the standings. Dutch pairings aim to match the top half of each points group against its bottom half.",
+      "Each opponent can be faced only once. The stage can finish early if a full round of new pairings is impossible. Match points decide the standings, with opponent strength breaking ties."],
+    lt: ["Pasirinkite ratų skaičių. Po pirmojo rato žaidėjams ar komandoms parenkami panašiai taškų surinkę varžovai. Pagal Monrado sistemą pirmenybė teikiama lentelės kaimynams. Pagal olandiškąją sistemą vienodai taškų surinkusių dalyvių grupės viršutinė pusė poruojama su apatine, kai tai įmanoma.",
+      "Su tuo pačiu varžovu žaidžiama tik kartą. Jei visam ratui nebepavyksta sudaryti naujų porų, etapas baigiasi anksčiau. Vietą lemia surinkti taškai, o jiems sutapus – varžovų rezultatai."]
   },
   'Monster-DYP': {
     icon: 'monster',
-    en: ['This mode is a single-player mode. Each player gets a randomly assigned partner and plays against another random team. The attempt ist, that every player is playing once with each other in fair balanced matches. With every won game, the winning team gets points and it’s all about fighting for the top position in the table. It is possible to add and remove player at any time.',
-      'An elimination round with fixed teams can be started at any time.'],
-    lt: ['Kiekvienas žaidėjas varžosi dėl individualios vietos. Burtai parenka porininką ir varžovų porą. Siekiama, kad kiekvienas sužaistų su kuo daugiau skirtingų porininkų ir rungtynės būtų apylygės. Už pergalę abu porininkai gauna taškų. Dalyviai gali prisijungti arba pasitraukti vykstant turnyrui.',
-      'Po atrankos galima rengti atkrintamąsias varžybas pastoviomis poromis.']
+    en: ["Enter as individuals and play doubles. Each draw spreads rests across the field and looks for fresh partners and opponents. Players can join late, pause or withdraw during the tournament.",
+      "Both partners earn 2 match points for a win. Players are ranked by their adjusted average match points per game, with opponents’ average points as the first tiebreaker. You can start playoffs once all matches drawn so far have results."],
+    lt: ["Registruokitės po vieną ir žaiskite poromis. Sudarant ratą stengiamasi tolygiai paskirstyti poilsį ir kiekvienam parinkti vis kitus porininkus bei varžovus. Žaidėjai gali prisijungti vėliau, padaryti pertrauką ar pasitraukti.",
+      "Už pergalę abu porininkai gauna po 2 turnyro taškus. Vietą lemia pakoreguotas per rungtynes pelnytų turnyro taškų vidurkis. Jei jis vienodas, pirmiausia lyginami varžovų taškų vidurkiai. Įrašę visų iki tol paskirtų rungtynių rezultatus, galite pradėti atkrintamąsias."]
   },
   'Round Robin': {
     icon: 'robin',
-    en: ['The classic mode for almost every sport. The teams are divided into groups and each team plays against each other of the same group. If all teams are assigned to the same group, every team is playing against each other. If you aren’t yet exhausted, you can start another round.',
-      'An elimination round, which is set according to the placement in the group, can be started at any time.'],
-    lt: ['Klasikinė ratų sistema. Komandos suskirstomos į grupes ir žaidžia su kiekviena savo grupės komanda. Jei grupė viena, visos komandos susitinka tarpusavyje. Jei dar turite jėgų, galite žaisti dar kartą.',
-      'Pagal vietas grupėse galima sudaryti atkrintamųjų varžybų poras.']
+    en: ["The full schedule is ready at the start. Each player or team meets every other entrant in their group once. In a group with an odd number of entrants, one rests each round.",
+      "You can enter results in any order. Once every scheduled match has a result, you can start playoffs seeded by group placings."],
+    lt: ["Visas tvarkaraštis sudaromas turnyro pradžioje. Kiekvienas dalyvis po kartą susitinka su visais kitais savo grupės dalyviais. Jei grupėje žaidėjų ar komandų skaičius nelyginis, kas ratą vienas dalyvis ilsisi.",
+      "Rezultatus galite įrašyti bet kuria tvarka. Įrašę visų suplanuotų rungtynių rezultatus, galite pradėti atkrintamąsias. Jų poros sudaromos pagal grupėse užimtas vietas."]
   },
   'Last One Standing': {
     icon: 'standing',
-    en: ['As with MonsterDYP, every player is playing for themselves. However, it is not played for points, but for survival. Before the tournament starts, each player gets a fixed amount of lives that must be defended. Each round a new teammate is computed and you compete with another random team. The loser loses a life.',
-      'Once a player has no lives left, he is out of the tournament. At the end, the last three players are playing one-on-one until only the winner is alive.'],
-    lt: ['Kaip ir „Monster-DYP“, kiekvienas žaidėjas varžosi individualiai. Tikslas – išlikti turnyre. Pradžioje visi gauna nustatytą gyvybių skaičių. Kas ratą parenkami nauji porininkai ir varžovai. Pralaimėję žaidėjai netenka po vieną gyvybę.',
-      'Praradęs visas gyvybes žaidėjas iškrenta. Paskutiniai trys žaidžia vienas prieš vieną, kol lieka laimėtojas.']
+    en: ["Choose how many lives each player or fixed team starts with. Each loss costs one life. In rotating doubles, both losing players lose a life each. Anyone who runs out of lives is eliminated.",
+      "Once all scores for a round are in, the next round starts automatically. In rotating doubles, the remaining players switch to singles when fewer than four are left. The last player or fixed team with a life wins."],
+    lt: ["Pasirinkite, kiek gyvybių turės kiekvienas žaidėjas ar pastovi komanda. Pralaimėjus prarandama viena gyvybė. Žaidžiant kintančiomis poromis, abu pralaimėjusios poros žaidėjai praranda po gyvybę. Praradęs visas gyvybes dalyvis iškrenta.",
+      "Įrašius visus rato rezultatus, kitas ratas prasideda automatiškai. Žaidžiant kintančiomis poromis, likus mažiau nei keturiems žaidėjams pereinama prie žaidimo vienas prieš vieną. Laimi paskutinis gyvybių turintis žaidėjas ar pastovi komanda."]
   },
   Rounds: {
     icon: 'rounds', name: 'Single Rounds',
@@ -44,12 +44,16 @@ export const modes = {
   },
   Elimination: {
     icon: 'elimination',
-    en: ['Probably everyone has seen a elimination tournament once in his lifetime. In every round, the losers of each match will be out of the tournament. The winners will play on in the next round until the grand finale of the two best participants. It is possible to play out the third and fourth place as well.'],
-    lt: ['Kiekvieno rato pralaimėtojai iškrenta, o laimėtojai patenka į kitą ratą. Galiausiai finale susitinka du stipriausi dalyviai. Galima surengti ir rungtynes dėl trečios vietos.']
+    en: ["Winners advance through a seeded bracket. One loss ends a player’s or team’s chance at the title. If the bracket has empty slots, the highest seeds advance past the first round automatically.",
+      "The final decides the champion. You can also enable a third-place match between the two losing semifinalists."],
+    lt: ["Dalyviai suskirstomi į atkrintamųjų poras pagal skirstymo numerius. Laimėtojai patenka į kitą ratą, o pralaimėję nebegali tapti čempionais. Jei lentelėje yra laisvų vietų, aukščiausiai išskirstyti dalyviai pirmąjį ratą įveikia be kovos.",
+      "Čempionas paaiškėja finale. Taip pat galite pasirinkti rungtynes dėl trečios vietos tarp pusfinaliuose pralaimėjusių dalyvių."]
   },
   'Double Elimination': {
     icon: 'double',
-    en: ['The basic idea of the double elimination is the same as the normal elimination. The difference is that the participants get a second chance after loosing a match. Therefor a looser tree exist where all unlucky participants plays on. The one who wins here, will end up und the grand finale and has the chance to win the tournament.'],
-    lt: ['Po pirmojo pralaimėjimo dalyvis gauna antrą galimybę ir pereina į pralaimėjusiųjų lentelę. Šios lentelės laimėtojas patenka į didįjį finalą ir gali tapti turnyro čempionu.']
+    en: ["Everyone starts in the upper bracket. A loss there sends you to the lower bracket, where you can still reach the final. A loss in the lower bracket eliminates you.",
+      "The upper- and lower-bracket winners meet in one grand final. That match decides the champion even if it is the upper-bracket winner’s first loss."],
+    lt: ["Visi pradeda viršutinėje turnyro lentelėje. Joje pralaimėję patenka į apatinę lentelę ir dar gali pasiekti finalą. Pralaimėjus apatinėje lentelėje iš turnyro iškrentama.",
+      "Viršutinės ir apatinės lentelių laimėtojai susitinka viename didžiajame finale. Jo laimėtojas tampa čempionu net ir tada, kai varžovas pralaimi pirmą kartą."]
   }
 };
