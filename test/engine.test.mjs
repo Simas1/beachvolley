@@ -92,3 +92,14 @@ test('All bracket sizes give one champion and exactly one grand final',()=>{
     assert.equal(rows.filter(r=>r.keys[0]===5).length,1);
   }
 });
+for(const format of ['Elimination','Double Elimination'])test(format+' keeps beach doubles together from setup and qualifying',()=>{
+  const g=setup(format,8,{pairPlayers:true});
+  assert.equal(g.rounds[0].matches.length,2);
+  assert.deepEqual(g.rounds[0].matches.map(m=>m.court),[1,2]);
+  finish(g);
+  for(const round of g.rounds)for(const match of round.matches)for(const [a,b] of match.sides)assert.equal(b,(a^1));
+  assert.throws(()=>setup(format,7,{pairPlayers:true}),/pairs/);
+  const qualifier=setup('Whist',8);finish(qualifier);
+  const stage=startPlayoff(qualifier,format);finish(stage);
+  for(const round of stage.rounds)for(const m of round.matches)assert.deepEqual(m.sides.map(s=>s.length),[2,2]);
+});

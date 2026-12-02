@@ -1,5 +1,5 @@
 import {modes} from './modes.mjs';
-import {formats,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,winningScore,suggestedRounds,tournamentWaves} from './engine.mjs';
+import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,winningScore,suggestedRounds,tournamentWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
 const app = $('app'), key='beachvolley.session.v1';
 let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21,minutes:15,lives:3,shuffle:true,dutch:false,fixed:false,groups:1,solo:false,byeRating:false,bronze:false};
@@ -16,25 +16,26 @@ function modeChoice(format){
     (selected?'<div class="mode-description">'+paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>':'');
 }
 const fixedSchedule=g=>Boolean(g.version)&&['Round Robin','Whist'].includes(g.format);
-const individual=g=>(rotating(g.format)&&!g.fixed)||g.solo;
-const doublesDraw=g=>rotating(g.format)&&!g.fixed;
+const individual=g=>(rotating(g.format)&&!g.fixed)||g.solo||g.pairPlayers;
+const doublesDraw=g=>(rotating(g.format)&&!g.fixed)||g.pairPlayers;
 const editableRounds=f=>['Monster-DYP','Rounds','Swiss System'].includes(f);
 function persist(){try{if(game)sessionStorage.setItem(key,JSON.stringify(game));else sessionStorage.removeItem(key);storageOK=true;}catch{storageOK=false;}status();}
 function status(){$('status').textContent=!storageOK?t('Session memory only · keep this page open','Laikina atmintis · neužverkite puslapio'):ready?t('Available offline','Veikia be interneto'):t('On this device','Šiame įrenginyje');}
 function modal(html){$('info').innerHTML=html;$('dialog').showModal();}
 function hero(title,sub){return '<div class="hero"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><div class="court" aria-hidden="true"></div></div>';}
 function setup(){
+  draft.pairPlayers=knockout(draft.format);
   const players=individual(draft);
   const number=(id,label,max)=>'<label>'+label+'<input id="'+id+'" type="number" inputmode="numeric" min="1" max="'+max+'" required value="'+esc(draft[id])+'"></label>';
   const toggle=(id,label)=>'<label><input style="display:inline;width:auto;min-height:0" type="checkbox" id="'+id+'" '+(draft[id]?'checked':'')+'> '+label+'</label>';
   const settings=(draft.format==='Elimination'?toggle('bronze',t('Play for third place','Žaisti dėl trečios vietos')):'')+(['Round Robin','Rounds'].includes(draft.format)?number('groups',t('Groups','Grupės'),32):'')+
     (['Swiss System','Round Robin','Rounds'].includes(draft.format)?toggle('byeRating',t('Count byes as wins','Laisvas ratas – pergalė')):'')+
-    (!rotating(draft.format)?toggle('solo',t('Individual entries','Pavieniai dalyviai')):'')+
+    (!rotating(draft.format)&&!knockout(draft.format)?toggle('solo',t('Individual entries','Pavieniai dalyviai')):'')+
     toggle('shuffle',t('Shuffle starting order','Sumaišyti pradinę eilę'))+
     (draft.format==='Swiss System'?toggle('dutch',t('Dutch pairings','Olandiškas poravimas')):'')+
     (draft.format==='Last One Standing'?number('lives',t('Lives','Gyvybės'),12)+toggle('fixed',t('Use fixed teams','Nekintančios komandos')):'');
   app.innerHTML=hero(t('Tournament desk','Turnyrų centras'),t('Beach volleyball · Session setup','Paplūdimio tinklinis · Turnyro kūrimas'))+
-  '<form id="setup"><div class="layout"><section class="panel"><h2>'+t('Tournament Modes','Turnyro formatai')+'</h2><div class="formats">'+Object.keys(modes).map(modeChoice).join('')+'</div></section><section class="panel"><h2>'+t('Session details','Turnyro duomenys')+'</h2><label>'+t('Tournament name','Turnyro pavadinimas')+'<input id="title" maxlength="64" placeholder="'+t('Beach session','Paplūdimio turnyras')+'" value="'+esc(draft.title)+'"></label><label>'+(players?t('Players','Žaidėjai'):t('Teams','Komandos'))+'<small>'+(players?t('One player per line','Po žaidėją eilutėje'):t('One fixed pair per line · 2–64 teams','Po porą eilutėje · 2–64 komandos'))+'</small><span class="roster-field"><span class="roster-gutter" aria-hidden="true"><span id="roster-numbers"></span></span><textarea rows="4" id="names" aria-describedby="roster-duplicates" wrap="off" required>'+esc(draft.names)+'</textarea></span></label><p class="roster-total" id="roster-count" role="status"></p><p id="roster-duplicates" role="status"></p><div class="fields">'+('<label>'+t('Courts','Aikštelės')+'<select id="courts"></select></label>')+(!editableRounds(draft.format)?'':number('rounds',t('Number of rounds','Ratų skaičius'),64))+number('target',t('Winning Score','Taškai pergalei'),99)+number('minutes',t('Minutes per match','Minutės rungtynėms'),240)+'</div>'+(!editableRounds(draft.format)?'':'<small>'+t('Each round is a new set of matches.','Kiekviename rate sudaromos naujos rungtynės.')+'</small>')+settings+'<p id="court-preview" class="capacity" role="status" hidden></p><p id="plan" aria-live="polite"></p><p id="error" class="error" role="alert"></p><button class="primary">'+t('Start tournament →','Pradėti turnyrą →')+'</button></section></div></form>';
+  '<form id="setup"><div class="layout"><section class="panel"><h2>'+t('Tournament Modes','Turnyro formatai')+'</h2><div class="formats">'+Object.keys(modes).map(modeChoice).join('')+'</div></section><section class="panel"><h2>'+t('Session details','Turnyro duomenys')+'</h2><label>'+t('Tournament name','Turnyro pavadinimas')+'<input id="title" maxlength="64" placeholder="'+t('Beach session','Paplūdimio turnyras')+'" value="'+esc(draft.title)+'"></label><label>'+(players?t('Players','Žaidėjai'):t('Teams','Komandos'))+'<small>'+(draft.pairPlayers?t('One player per line. Lines 1 and 2 form a team, then 3 and 4, and so on.','Po vieną žaidėją eilutėje. Pirmi du sudaro porą, tada trečias ir ketvirtas ir t. t.'):players?t('One player per line','Po žaidėją eilutėje'):t('One fixed pair per line · 2–64 teams','Po porą eilutėje · 2–64 komandos'))+'</small><span class="roster-field"><span class="roster-gutter" aria-hidden="true"><span id="roster-numbers"></span></span><textarea rows="4" id="names" aria-describedby="roster-duplicates" wrap="off" required>'+esc(draft.names)+'</textarea></span></label><p class="roster-total" id="roster-count" role="status"></p><p id="roster-duplicates" role="status"></p><div class="fields">'+('<label>'+t('Courts','Aikštelės')+'<select id="courts"></select></label>')+(!editableRounds(draft.format)?'':number('rounds',t('Number of rounds','Ratų skaičius'),64))+number('target',t('Winning Score','Taškai pergalei'),99)+number('minutes',t('Minutes per match','Minutės rungtynėms'),240)+'</div>'+(!editableRounds(draft.format)?'':'<small>'+t('Each round is a new set of matches.','Kiekviename rate sudaromos naujos rungtynės.')+'</small>')+settings+'<p id="court-preview" class="capacity" role="status" hidden></p><p id="plan" aria-live="polite"></p><p id="error" class="error" role="alert"></p><button class="primary">'+t('Start tournament →','Pradėti turnyrą →')+'</button></section></div></form>';
   updateRosterNumbers();
   $('names').onscroll=alignRosterNumbers;
   updateCourtOptions();
@@ -46,7 +47,7 @@ function setup(){
     if (['courts','names','minutes','rounds','lives','groups'].includes(event.target.id)) updateCourtPreview();
   };
   app.querySelectorAll('[data-format]').forEach(btn=>btn.onclick=()=>{readDraft();if(draft.format!==btn.dataset.format){suggestedFor=0;draft.rounds=5;draft.fixed=false;draft.solo=false;draft.groups=1;draft.byeRating=false;}draft.format=btn.dataset.format;setup();app.querySelector('[aria-pressed=true]').focus();});
-  $('setup').onsubmit=e=>{e.preventDefault();readDraft();try{game=create({...draft,title:draft.title||t('Beach session','Paplūdimio turnyras'),names:rosterNames()});round=0;tab='matches';persist();render();window.scrollTo(0,0);}catch(err){$('error').textContent=err.message==='whist'?t('Whist needs 4, 5, 8, 9, 12, 13… players (up to 97, or 101).','Whist žaidėjų skaičius: 4, 5, 8, 9, 12, 13… iki 97 arba 101.'):t('Check the roster size and use unique names up to 48 characters each.','Patikrinkite dalyvių skaičių. Vardai turi būti unikalūs, iki 48 simbolių.');}};
+  $('setup').onsubmit=e=>{e.preventDefault();readDraft();try{game=create({...draft,title:draft.title||t('Beach session','Paplūdimio turnyras'),names:rosterNames()});round=0;tab='matches';persist();render();window.scrollTo(0,0);}catch(err){$('error').textContent=err.message==='pairs'?t('Enter an even number of players (at least 4) to form doubles teams.','Įveskite lyginį žaidėjų skaičių (bent 4), kad susidarytų poros.'):err.message==='whist'?t('Whist needs 4, 5, 8, 9, 12, 13… players (up to 97, or 101).','Whist žaidėjų skaičius: 4, 5, 8, 9, 12, 13… iki 97 arba 101.'):t('Check the roster size and use unique names up to 48 characters each.','Patikrinkite dalyvių skaičių. Vardai turi būti unikalūs, iki 48 simbolių.');}};
 }
 function alignRosterNumbers(){
   $('roster-numbers').style.transform='translateY(-'+$('names').scrollTop+'px)';
@@ -113,6 +114,7 @@ function updateCourtPreview() {
     // Only the format, roster and court count affect the opening wave.
     session = create({...draft, names, rounds:Math.max(1,Math.min(64,draft.rounds||1)), target:21,preview:true});
   } catch {
+    if(draft.pairPlayers&&names.length&&(names.length<4||names.length%2))$('plan').textContent=t('Enter an even number of players (at least 4) for doubles.','Dvejetams reikia lyginio žaidėjų skaičiaus (bent 4).');
     preview.hidden = true;
     preview.textContent = '';
     return;
@@ -249,6 +251,15 @@ function dashboard(){
 function stageActions(){
   if(!game.version)return;
   const actions=app.querySelector('.actions');
+  if(knockout(game.format)&&!game.previous&&!game.pairPlayers&&game.rounds.every(r=>r.matches.every(m=>!m.score))){
+    const edit=document.createElement('button');
+    edit.textContent=t('Set up doubles pairs','Sudaryti dvejetų poras');
+    actions.append(edit);
+    edit.onclick=()=>{
+      draft={...draft,format:game.format,title:game.title,names:game.names.join('\n'),courts:game.courts,target:game.target,bronze:game.bronze,solo:false};
+      game=null;persist();render();$('names').focus();
+    };
+  }
   if(game.previous){
     const button=document.createElement('button');button.textContent=t('Qualifying standings','Atrankos lentelė');
     actions.append(button);button.onclick=()=>{const stage=game;game=stage.previous;const html=ranking();game=stage;modal(html);};
@@ -270,9 +281,9 @@ function stageActions(){
   for(const [key,text] of [['ends',t('Highest + lowest','Pirmas + paskutinis')],['middle',t('Highest + middle','Pirmas + vidurinis')],['adjacent',t('First + second','Pirmas + antras')],['half-random',t('First half + random','Pirma pusė + atsitiktinis')],['random',t('Random teams','Atsitiktinės poros')]])seed.add(new Option(text,key));
   const bronze=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.style.cssText='display:inline;width:auto;min-height:0';
   bronze.append(box,' '+t('Play for third place','Žaisti dėl trečios vietos'));actions.append(seed,bronze);
-  const syncOptions=()=>{seed.hidden=select.value!=='Lord Have Mercy';bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value);};select.onchange=syncOptions;syncOptions();
+  const syncOptions=()=>{seed.hidden=!(individual(game)&&(knockout(select.value)||select.value==='Lord Have Mercy'));bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value);};select.onchange=syncOptions;syncOptions();
   const start=document.createElement('button');start.textContent=t('Start playoffs','Pradėti atkrintamąsias');actions.append(start);
-  start.onclick=()=>{try{game=startPlayoff(game,select.value,{seeding:seed.value,bronze:!bronze.hidden&&box.checked});round=0;tab='matches';persist();dashboard();}catch{modal('<p>'+t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.')+'</p>');}};
+  start.onclick=()=>{try{game=startPlayoff(game,select.value,{seeding:seed.value,bronze:!bronze.hidden&&box.checked});round=0;tab='matches';persist();dashboard();}catch(err){modal('<p>'+(err.message==='pairs'?t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).'):t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.'))+'</p>');}};
 }
 function managePlayers(){
   const options=game.names.map((name,id)=>'<option value="'+id+'">'+esc(name)+'</option>').join('');
