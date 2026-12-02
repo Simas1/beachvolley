@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'beachvolley:' + scope + ':';
-const cacheName = prefix + 'v9';
+const cacheName = prefix + 'v10';
 const shell = ['index.html','app.mjs','modes.mjs','modes/double.png','modes/elimination.png','modes/monster.png','modes/robin.png','modes/rounds.png','modes/standing.png','modes/swiss.png','modes/whist.png','engine.mjs','legacy.mjs','draws.mjs','bracket.mjs','whist.mjs','style.css','app.webmanifest','icon-192.png','icon-512.png'];
 const urls = shell.map(asset => new URL(asset,scope).href);
 self.addEventListener('install',event => event.waitUntil((async()=>{
