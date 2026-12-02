@@ -17,3 +17,5 @@
 .fields label>input,.fields label>select{margin-top:auto;height:44px}
 
 .match button:disabled{opacity:.55;cursor:default}
+
+.score-feedback:not(.error){color:#28643e;font-weight:600;margin:8px 0}
