@@ -1,5 +1,5 @@
 import {modes} from './modes.mjs';
-import {formats,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,suggestedRounds,tournamentWaves} from './engine.mjs';
+import {formats,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,winningScore,suggestedRounds,tournamentWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
 const app = $('app'), key='beachvolley.session.v1';
 let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21,minutes:15,lives:3,shuffle:true,dutch:false,fixed:false,groups:1,solo:false,byeRating:false,bronze:false};
@@ -195,6 +195,29 @@ function rule(){
   if(game.format==='Last One Standing')return t('Lives remaining, then last round played.','Likusios gyvybės, tada paskutinis žaistas ratas.');
   return t('Two points per win. Ties use set difference, then rally difference.','Už pergalę – du taškai. Toliau lyginami setų ir taškų skirtumai.');
 }
+function showScoreValidity(form){
+  const button=form.querySelector('button');
+  if(!button)return;
+  const inputs=Array.from(form.querySelectorAll('input'));
+  const scores=inputs.map(input=>input.valueAsNumber);
+  let message='';
+  const filled=inputs.every(input=>input.value!=='');
+  if(filled){
+    const lower=Math.min(...scores), higher=Math.max(...scores);
+    const needed=winningScore(game.target,lower);
+    if(scores.some(n=>!Number.isSafeInteger(n)||n<0)){
+      message=t('Enter whole numbers of zero or more.','Įveskite neneigiamus sveikuosius skaičius.');
+    }else if(higher>needed){
+      message=t('With the losing side on '+lower+', the set would have ended at '+needed+'–'+lower+'.',
+        'Jei pralaimėjusi pusė surinko '+lower+' tšk., setas būtų pasibaigęs rezultatu '+needed+'–'+lower+'.');
+    }else if(higher<needed){
+      message=t('The set is still in play. With the other side on '+lower+', it takes '+needed+' points to win.',
+        'Setas dar nesibaigė. Jei varžovai turi '+lower+' tšk., pergalei reikia '+needed+' tšk.');
+    }
+  }
+  form.querySelector('[role=alert]').textContent=message;
+  button.disabled=!filled||Boolean(message);
+}
 function scoreRule() {
   return t('Play to '+game.target+'. Finish as soon as one side reaches the target and leads by at least 2.',
     'Žaiskite iki '+game.target+' taškų. Setas baigiasi vos komandai pasiekus šią ribą ir pirmaujant bent 2 taškais.');
@@ -209,6 +232,10 @@ function dashboard(){
   stageActions();
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;dashboard();});
   if($('round'))$('round').onchange=e=>{round=Number(e.target.value);dashboard();};
+  app.querySelectorAll('[data-score]').forEach(form=>{
+    showScoreValidity(form);
+    form.oninput=()=>showScoreValidity(form);
+  });
   app.querySelectorAll('[data-score]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{saveScore(game,Number(f.dataset.score),Array.from(f.querySelectorAll('input'),x=>x.valueAsNumber),round);if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score)){advance(game);round=game.rounds.length-1;}persist();dashboard();}catch{f.querySelector('[role=alert]').textContent=scoreRule();}});
   if($('next'))$('next').onclick=()=>{try{advance(game);round=game.rounds.length-1;persist();dashboard();}catch{modal('<p>'+t('At least four active players are needed.','Reikia bent keturių aktyvių žaidėjų.')+'</p>');}};
   $('reset').onclick=()=>{modal('<h2>'+t('End session?','Užbaigti sesiją?')+'</h2><p>'+t('The roster, matches and scores will be cleared from this session.','Bus pašalinti šios sesijos dalyviai, rungtynės ir rezultatai.')+'</p><button id="clear" class="primary">'+t('End and clear','Užbaigti ir išvalyti')+'</button>');$('clear').onclick=()=>{game=null;draft.names='';draft.title='';persist();$('dialog').close();render();};};

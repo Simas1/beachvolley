@@ -1,3 +1,4 @@
+export {winningScore} from './legacy.mjs';
 import * as legacy from './legacy.mjs';
 import {mixed,swiss,shuffled,history} from './draws.mjs';
 import {bracket,bracketDraw} from './bracket.mjs';

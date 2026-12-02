@@ -123,11 +123,15 @@ export function advance(s) {
   s.rounds.push({rest,matches:sides.map((sides,i)=>({sides,court:i%s.courts+1,wave:Math.floor(i/s.courts)+1,score:null}))});
 }
 
+export function winningScore(target,lowerScore) {
+  return Math.max(target, lowerScore + 2);
+}
+
 export function saveScore(s,index,score) {
   if (!Array.isArray(score) || score.length !== 2 || score.some(n => !Number.isSafeInteger(n) || n < 0)) throw Error('score');
   const winner = Math.max(...score);
   const loser = Math.min(...score);
   // Play stops at the first rally that reaches the target with a two-point lead.
-  if (winner !== Math.max(s.target, loser + 2)) throw Error('score');
+  if (winner !== winningScore(s.target, loser)) throw Error('score');
   s.rounds.at(-1).matches[index].score = [...score];
 }

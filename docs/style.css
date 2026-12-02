@@ -15,3 +15,5 @@
 #roster-duplicates:not(:empty){margin:-7px 0 16px;color:#863414;font-weight:650;overflow-wrap:anywhere}
 .fields label{display:flex;flex-direction:column;gap:5px}
 .fields label>input,.fields label>select{margin-top:auto;height:44px}
+
+.match button:disabled{opacity:.55;cursor:default}
