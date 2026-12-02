@@ -107,7 +107,10 @@ export function advance(s) {
 }
 
 export function saveScore(s,index,score) {
-  if (!Array.isArray(score) || score.length!==2 || score.some(n=>!Number.isInteger(n)||n<0||n>s.target)
-      || Math.max(...score)!==s.target || score[0]===score[1]) throw Error('score');
+  if (!Array.isArray(score) || score.length !== 2 || score.some(n => !Number.isSafeInteger(n) || n < 0)) throw Error('score');
+  const winner = Math.max(...score);
+  const loser = Math.min(...score);
+  // Play stops at the first rally that reaches the target with a two-point lead.
+  if (winner !== Math.max(s.target, loser + 2)) throw Error('score');
   s.rounds.at(-1).matches[index].score = [...score];
 }

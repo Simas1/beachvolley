@@ -35,3 +35,13 @@ test('Four-player Americano changes partners through three rounds',()=>{
   for(let i=0;i<3;i++){for(const pair of s.rounds[i].matches[0].sides) partners.add([...pair].sort().join());saveScore(s,0,[21,3]);advance(s);}
   assert.equal(partners.size,6);
 });
+
+test('Sets finish on the first winning rally, including extended play',()=>{
+  const s=setup('Mexicano',8);
+  for(const score of [[21,20],[23,20],[19,22],[22,22]]) assert.throws(()=>saveScore(s,0,score));
+  for(const score of [[21,19],[20,22],[23,21],[42,40]]) saveScore(s,0,score);
+  assert.equal(standings(s)[0].points,42);
+  s.target=15;
+  assert.throws(()=>saveScore(s,0,[15,14]));
+  saveScore(s,0,[14,16]);
+});
