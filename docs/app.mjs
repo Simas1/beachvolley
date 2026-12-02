@@ -197,7 +197,6 @@ function rule(){
 }
 function showScoreValidity(form){
   const button=form.querySelector('button');
-  if(!button)return;
   const inputs=Array.from(form.querySelectorAll('input'));
   const scores=inputs.map(input=>input.valueAsNumber);
   let message='';
@@ -215,8 +214,11 @@ function showScoreValidity(form){
         'Setas dar nesibaigė. Jei varžovai turi '+lower+' tšk., pergalei reikia '+needed+' tšk.');
     }
   }
-  form.querySelector('[role=alert]').textContent=message;
-  button.disabled=!filled||Boolean(message);
+  const valid=filled&&!message;
+  const winner=valid?scores.indexOf(Math.max(...scores)):-1;
+  form.querySelectorAll('.winner-icon').forEach((icon,i)=>{icon.hidden=i!==winner;});
+  form.querySelector('[role=alert]').textContent=scores.every(n=>n===0)?'':message;
+  if(button)button.disabled=!valid;
 }
 function scoreRule() {
   return t('Play to '+game.target+'. Finish as soon as one side reaches the target and leads by at least 2.',
@@ -225,7 +227,7 @@ function scoreRule() {
 function matches(){
   const r=game.rounds[round], current=fixedSchedule(game)||round===game.rounds.length-1, done=r.matches.every(m=>m.score);
   const alert=scoreRule();
-  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label>'+esc(sideName(side))+'<input type="number" aria-label="'+esc(sideName(side))+'" min="0" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??'')+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="error" role="alert"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
+  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label><span>'+esc(sideName(side))+' <span class="winner-icon" role="img" aria-label="'+t('Winner','Laimėtojas')+'" hidden>🏆</span></span><input type="number" aria-label="'+esc(sideName(side))+'" min="0" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??0)+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="error" role="alert"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
 }
 function dashboard(){
   app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+(i?t('Standings','Lentelė'):t('Matches','Rungtynės'))+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():ranking())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
