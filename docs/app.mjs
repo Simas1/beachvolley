@@ -24,13 +24,12 @@ function status(){$('status').textContent=!storageOK?t('Session memory only · k
 function modal(html){$('info').innerHTML=html;$('dialog').showModal();}
 function hero(title,sub){return '<div class="hero"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><div class="court" aria-hidden="true"></div></div>';}
 function setup(){
-  draft.pairPlayers=knockout(draft.format);
+  draft.pairPlayers=!rotating(draft.format)||draft.fixed;
   const players=individual(draft);
   const number=(id,label,max)=>'<label>'+label+'<input id="'+id+'" type="number" inputmode="numeric" min="1" max="'+max+'" required value="'+esc(draft[id])+'"></label>';
   const toggle=(id,label)=>'<label><input style="display:inline;width:auto;min-height:0" type="checkbox" id="'+id+'" '+(draft[id]?'checked':'')+'> '+label+'</label>';
   const settings=(draft.format==='Elimination'?toggle('bronze',t('Play for third place','Žaisti dėl trečios vietos')):'')+(['Round Robin','Rounds'].includes(draft.format)?number('groups',t('Groups','Grupės'),32):'')+
     (['Swiss System','Round Robin','Rounds'].includes(draft.format)?toggle('byeRating',t('Count byes as wins','Laisvas ratas – pergalė')):'')+
-    (!rotating(draft.format)&&!knockout(draft.format)?toggle('solo',t('Individual entries','Pavieniai dalyviai')):'')+
     toggle('shuffle',t('Shuffle starting order','Sumaišyti pradinę eilę'))+
     (draft.format==='Swiss System'?toggle('dutch',t('Dutch pairings','Olandiškas poravimas')):'')+
     (draft.format==='Last One Standing'?number('lives',t('Lives','Gyvybės'),12)+toggle('fixed',t('Use fixed teams','Nekintančios komandos')):'');
@@ -234,7 +233,24 @@ function matches(){
   const alert=scoreRule();
   return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label><span>'+esc(sideName(side))+' <span class="winner-icon" role="img" aria-label="'+t('Winner','Laimėtojas')+'" hidden>🏆</span></span><input type="number" aria-label="'+esc(sideName(side))+'" min="0" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??0)+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="score-feedback" role="status"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
 }
+// Earlier releases allowed single-name entries to mean either teams or singles.
+function needsDoublesSetup(g){
+  if(g.teamRoster||g.pairPlayers)return false;
+  return g.rounds.some(r=>r.matches.some(m=>m.sides.some(side=>side.length<2)));
+}
+function archivedDashboard(){
+  app.innerHTML=hero(game.title,nameOf(game.format))+'<section class="panel"><h2>'+t('Doubles setup required','Reikia sudaryti poras')+'</h2><p>'+
+    t('This older schedule has sides with only one entry. Export its results or start a new doubles session.','Šiame ankstesniame tvarkaraštyje yra pusių su vienu įrašu. Galite išsaugoti rezultatus arba pradėti naują dvejetų turnyrą.')+
+    '</p>'+ranking()+'<div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="rebuild">'+t('Set up doubles pairs','Sudaryti dvejetų poras')+'</button></div></section>';
+  $('share').onclick=exportSnapshot;
+  $('rebuild').onclick=()=>{
+    draft={...draft,format:formats.includes(game.format)?game.format:formats[0],title:game.title,names:game.names.join('\n'),courts:game.courts,target:game.target,fixed:Boolean(game.fixed)};
+    // Keep the saved tournament until the replacement roster is submitted.
+    game=null;setup();
+  };
+}
 function dashboard(){
+  if(needsDoublesSetup(game)){archivedDashboard();return;}
   app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+(i?t('Standings','Lentelė'):t('Matches','Rungtynės'))+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():ranking())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
   stageActions();
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;dashboard();});
@@ -266,14 +282,20 @@ function stageActions(){
   }
   if(game.format==='Swiss System'&&game.rounds.length===1&&game.rounds[0].matches.some(m=>!m.score)){
     const join=document.createElement('button');join.textContent=t('Late check-in','Naujas dalyvis');actions.append(join);
-    join.onclick=()=>{modal('<label>'+t('Entry name','Dalyvio vardas')+'<input id="late" maxlength="48"></label><button id="join">'+t('Add','Pridėti')+'</button><p id="member-error"></p>');bindCheckIn();};
+    join.onclick=()=>{modal('<label>'+t('First partner','Pirmas porininkas')+'<input id="late" maxlength="48"></label><label>'+t('Second partner','Antras porininkas')+'<input id="partner" maxlength="48"></label><button id="join">'+t('Add','Pridėti')+'</button><p id="member-error"></p>');bindCheckIn();};
   }
   if(game.format==='Monster-DYP'){
     if(complete(game)){const extend=document.createElement('button');extend.textContent=t('Draw another round','Pridėti ratą');actions.append(extend);extend.onclick=()=>{game.limit++;try{advance(game);round=game.rounds.length-1;}catch{game.limit--;modal('<p>'+t('Four active players required.','Reikia keturių aktyvių žaidėjų.')+'</p>');}persist();dashboard();};}
     const button=document.createElement('button');button.textContent=t('Manage players','Valdyti žaidėjus');actions.append(button);button.onclick=managePlayers;
   }
   if(game.previous||game.tree||game.format==='Last One Standing'||!game.rounds.every(r=>r.matches.every(m=>m.score)))return;
-  const choices=playoffs.filter(f=>f!=='Lord Have Mercy'||(individual(game)&&game.names.length>=4&&game.names.length%2===0));
+  const eligible=standings(game).filter(row=>!game.members?.[row.id]?.status).length;
+  if(individual(game)&&(eligible<4||eligible%2)){
+    const note=document.createElement('p');
+    note.textContent=t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).');
+    actions.append(note);return;
+  }
+  const choices=playoffs.filter(f=>f!=='Lord Have Mercy'||individual(game));
   const select=document.createElement('select');select.setAttribute('aria-label',t('Playoff format','Atkrintamųjų formatas'));
   if(!choices.length)return;
   choices.forEach(f=>select.add(new Option(f,f)));actions.append(select);
@@ -281,7 +303,7 @@ function stageActions(){
   for(const [key,text] of [['ends',t('Highest + lowest','Pirmas + paskutinis')],['middle',t('Highest + middle','Pirmas + vidurinis')],['adjacent',t('First + second','Pirmas + antras')],['half-random',t('First half + random','Pirma pusė + atsitiktinis')],['random',t('Random teams','Atsitiktinės poros')]])seed.add(new Option(text,key));
   const bronze=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.style.cssText='display:inline;width:auto;min-height:0';
   bronze.append(box,' '+t('Play for third place','Žaisti dėl trečios vietos'));actions.append(seed,bronze);
-  const syncOptions=()=>{seed.hidden=!(individual(game)&&(knockout(select.value)||select.value==='Lord Have Mercy'));bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value);};select.onchange=syncOptions;syncOptions();
+  const syncOptions=()=>{seed.hidden=!(individual(game));bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value);};select.onchange=syncOptions;syncOptions();
   const start=document.createElement('button');start.textContent=t('Start playoffs','Pradėti atkrintamąsias');actions.append(start);
   start.onclick=()=>{try{game=startPlayoff(game,select.value,{seeding:seed.value,bronze:!bronze.hidden&&box.checked});round=0;tab='matches';persist();dashboard();}catch(err){modal('<p>'+(err.message==='pairs'?t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).'):t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.'))+'</p>');}};
 }
@@ -296,7 +318,7 @@ function managePlayers(){
   bindCheckIn();
 }
 function bindCheckIn(){
-  $('join').onclick=()=>{try{checkIn(game,$('late').value);persist();$('dialog').close();dashboard();}catch{$('member-error').textContent=t('Enter a unique name. Maximum 64 players.','Įveskite unikalų vardą. Iki 64 žaidėjų.');}};
+  $('join').onclick=()=>{try{checkIn(game,$('late').value,$('partner')?.value);persist();$('dialog').close();dashboard();}catch{$('member-error').textContent=t('Enter a unique name. Maximum 64 players.','Įveskite unikalų vardą. Iki 64 žaidėjų.');}};
 }
 function exportSnapshot(){
   const lines=[game.title,nameOf(game.format),new Date().toLocaleString(lang),'',t('Standings','Lentelė'),rule()];

@@ -24,9 +24,9 @@ export const modes = {
   'Last One Standing': {
     icon: 'standing',
     en: ["Choose how many lives each player or fixed team starts with. Each loss costs one life. In rotating doubles, both losing players lose a life each. Anyone who runs out of lives is eliminated.",
-      "Once all scores for a round are in, the next round starts automatically. In rotating doubles, the remaining players switch to singles when fewer than four are left. The last player or fixed team with a life wins."],
+      "Once all scores for a round are in, the next round starts automatically. Rotating doubles ends when fewer than four players have lives left. Remaining lives decide first place, followed by last round played, set difference and point difference. In fixed doubles, the last team with a life wins."],
     lt: ["Pasirinkite, kiek gyvybių turės kiekvienas žaidėjas ar pastovi komanda. Pralaimėjus prarandama viena gyvybė. Žaidžiant kintančiomis poromis, abu pralaimėjusios poros žaidėjai praranda po gyvybę. Praradęs visas gyvybes dalyvis iškrenta.",
-      "Įrašius visus rato rezultatus, kitas ratas prasideda automatiškai. Žaidžiant kintančiomis poromis, likus mažiau nei keturiems žaidėjams pereinama prie žaidimo vienas prieš vieną. Laimi paskutinis gyvybių turintis žaidėjas ar pastovi komanda."]
+      "Įrašius visus rato rezultatus, kitas ratas prasideda automatiškai. Kintančių porų turnyras baigiasi, kai gyvybių lieka mažiau nei keturiems žaidėjams. Vietas lemia likusios gyvybės, paskutinis žaistas ratas, setų ir taškų skirtumai. Žaidžiant pastoviomis poromis laimi paskutinė gyvybių turinti komanda."]
   },
   Rounds: {
     icon: 'rounds', name: 'Single Rounds',

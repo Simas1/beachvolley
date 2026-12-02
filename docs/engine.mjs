@@ -10,16 +10,22 @@ export const rotating=f=>['Monster-DYP','Last One Standing','Whist','Lord Have M
 export const suggestedRounds=legacy.suggestedRounds;
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 export function create(options) {
-  const {title,format,names,courts,rounds,target,lives=3,shuffle=true,dutch=false,fixed=false,solo=false,groups=1,byeRating=false,bronze=false}=options;
-  const n=names.length;
-  const pairPlayers=knockout(format)&&(options.pairPlayers||solo);
-  if(pairPlayers&&(n<4||n%2))throw Error('pairs');
-  if(!formats.includes(format)||!integer(n,rotating(format)&&!fixed?4:2,format==='Whist'?101:64)
-    ||names.some(v=>!v.trim()||v.length>48)||new Set(names.map(x=>x.trim().toLowerCase())).size!==n
+  const {title,format,courts,rounds,target,lives=3,shuffle=true,dutch=false,groups=1,byeRating=false}=options;
+  const fixed=format==='Last One Standing'&&Boolean(options.fixed);
+  const players=options.names.map(name=>name.trim());
+  const fixedPairs=!rotating(format)||fixed;
+  if(fixedPairs&&(players.length<4||players.length%2))throw Error('pairs');
+  if(!formats.includes(format)||!integer(players.length,4,format==='Whist'?101:64)
+    ||players.some(v=>!v||v.length>48)||new Set(players.map(x=>x.toLowerCase())).size!==players.length
     ||!integer(courts,1,25)||!integer(target,1,99)||!integer(rounds,1,101)||!integer(lives,1,12))throw Error('setup');
+  const pairPlayers=knockout(format);
+  const teamRoster=fixedPairs&&!pairPlayers?players.filter((_,i)=>i%2===0).map((a,i)=>[a,players[2*i+1]]):null;
+  const names=teamRoster?teamRoster.map(pair=>pair.join(' / ')):players;
+  const n=names.length;
+  const bronze=options.bronze||false;
   if(format==='Whist'&&!whistSizes.includes(n))throw Error('whist');
   const ids=names.map((_,i)=>i), cycle=n-(n%2===0?1:0);
-  const g={version:2,title,format,names,courts,target,lives,dutch,fixed,solo,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
+  const g={version:3,title,format,names,teamRoster,courts,target,lives,dutch,fixed,solo:false,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
   if(['Round Robin','Whist'].includes(format))g.limit=cycle;
   if(['Rounds','Swiss System'].includes(format))g.limit=Math.min(rounds,cycle);
   if(['Round Robin','Rounds'].includes(format)&&groups>1){
@@ -29,11 +35,9 @@ export function create(options) {
     g.limit=format==='Rounds'?Math.min(rounds,maxCycle):maxCycle;
   }
   if(format==='Last One Standing')g.limit=null;
-  if(knockout(format)){
-    if(pairPlayers){
-      const pairs=ids.filter(id=>id%2===0).map(id=>[id,id+1]);
-      installTree(g,shuffle?shuffled(pairs):pairs);
-    }else installTree(g,g.order.map(id=>[id]));
+  if(pairPlayers){
+    const pairs=ids.filter(id=>id%2===0).map(id=>[id,id+1]);
+    installTree(g,shuffle?shuffled(pairs):pairs);
   }
   advance(g);
   if(!options.preview&&['Round Robin','Whist'].includes(format)){
@@ -118,7 +122,7 @@ export function standings(g){
 }
 export function complete(g){
   if(!g.rounds.length||g.rounds.some(r=>r.matches.some(m=>!m.score)))return false;
-  if(g.format==='Last One Standing')return standings(g).filter(r=>r.lives>0).length===1;
+  if(g.format==='Last One Standing')return standings(g).filter(r=>r.lives>0).length<(g.fixed?2:4);
   return g.rounds.length>=g.limit;
 }
 function alivePairs(g,rows){
@@ -135,11 +139,8 @@ function alivePairs(g,rows){
     }
     return pairs;
   }
-  if(rows.length>=4)return mixed(g,rows);
-  const h=history(g);
-  const pairs=rows.flatMap((a,i)=>rows.slice(i+1).map(b=>[a,b]));
-  pairs.sort(([a,b],[c,d])=>h.opponent(a.id,b.id)-h.opponent(c.id,d.id)||a.played+b.played-c.played-d.played);
-  return [pairs[0].map(r=>[r.id])];
+  if(rows.length<4)throw Error('four');
+  return mixed(g,rows);
 }
 export function advance(g){
   if(!g.version)return legacy.advance(g);
@@ -184,10 +185,10 @@ export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
   }
   if(order.length<2)throw Error('stage');
   const individuals=(rotating(g.format)&&!g.fixed)||g.solo;
-  const pairPlayers=individuals&&(knockout(mode)||mode==='Lord Have Mercy');
+  const pairPlayers=individuals;
   if((mode==='Lord Have Mercy'&&!individuals)||(pairPlayers&&(order.length%2||order.length<4)))throw Error('pairs');
   const stage={...g,format:mode,bronze,pairPlayers,previous:g,groups:undefined,members:undefined,order,rounds:[],limit:1};
-  if(mode!=='Direct Playoffs'){
+  {
     let teams=order.map(id=>[id]);
     if(pairPlayers){
       const half=order.length/2;
@@ -200,7 +201,12 @@ export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
         teams=order.slice(0,half).map((id,i)=>[id,partners[i]]);
       }
     }
-    installTree(stage,teams);
+    if(mode==='Direct Playoffs'&&pairPlayers){
+      stage.teamRoster=teams.map(side=>side.map(id=>g.names[id]));
+      stage.names=stage.teamRoster.map(pair=>pair.join(' / '));
+      stage.order=stage.names.map((_,i)=>i);
+      stage.pairPlayers=false;stage.solo=false;
+    }else if(mode!=='Direct Playoffs')installTree(stage,teams);
   }
   advance(stage);return stage;
 }
@@ -212,12 +218,19 @@ export function tournamentWaves(g){
   return g.limit*Math.ceil(g.rounds[0].matches.length/g.courts);
 }
 
-export function checkIn(g,name){
+export function checkIn(g,name,partner=''){
   name=name.trim();
   const swissOpen=g.format==='Swiss System'&&g.rounds.length===1&&g.rounds[0].matches.some(m=>!m.score);
+  if(swissOpen&&g.teamRoster){
+    partner=partner.trim();
+    const roster=new Set(g.teamRoster.flat().map(n=>n.toLowerCase()));
+    if(!name||!partner||name.length>48||partner.length>48||name.toLowerCase()===partner.toLowerCase()||
+       roster.has(name.toLowerCase())||roster.has(partner.toLowerCase())||g.teamRoster.length>=32)throw Error('pairs');
+  }
   if((g.format!=='Monster-DYP'&&!swissOpen)||!name||name.length>48||g.names.length>=64||g.names.some(n=>n.toLowerCase()===name.toLowerCase()))throw Error('name');
   const id=g.names.length;
   (g.members??={})[id]={joined:g.rounds.length};
+  if(swissOpen&&g.teamRoster){g.teamRoster.push([name,partner]);name+=' / '+partner;}
   g.names.push(name);g.order.push(id);
   const round=g.rounds.at(-1);round.rest.push(id);
   const waiting=round.rest.filter(id=>!g.members[id]?.status);

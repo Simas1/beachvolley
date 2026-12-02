@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {create,formats,saveScore,standings,advance,complete,startPlayoff,checkIn,tournamentWaves} from '../docs/engine.mjs';
+import {create,formats,rotating,saveScore,standings,advance,complete,startPlayoff,checkIn,tournamentWaves} from '../docs/engine.mjs';
 import {whistSizes,whist} from '../docs/whist.mjs';
-const setup=(format,n,extra={})=>create({format,names:Array.from({length:n},(_,i)=>'Entry '+i),courts:2,rounds:5,target:21,title:'Test',shuffle:false,...extra});
+const setup=(format,n,extra={})=>create({format,names:Array.from({length:(!rotating(format)&&!extra.pairPlayers)||extra.fixed?2*n:n},(_,i)=>'Entry '+i),courts:2,rounds:5,target:21,title:'Test',shuffle:false,...extra});
 function finish(g){
   let iterations=0;
   while(!complete(g)){
@@ -20,7 +20,7 @@ for(const f of formats)test(f+' reaches a result for a non-power-of-two field',(
   const g=setup(f,f==='Whist'?9:7);
   const rows=finish(g);
   if(g.tree)assert.equal(g.rounds.flatMap(r=>r.matches).length,f==='Elimination'?6:12);
-  if(f==='Last One Standing')assert.equal(rows.filter(r=>r.lives>0).length,1);
+  if(f==='Last One Standing')assert.ok(rows.filter(r=>r.lives>0).length<4);
   if(f==='Swiss System'||f==='Round Robin'||f==='Rounds'){
     const pairs=g.rounds.flatMap(r=>r.matches.map(m=>m.sides.flat().sort().join()));
     assert.equal(new Set(pairs).size,pairs.length);
@@ -85,11 +85,11 @@ test('Unsupported Whist fields are rejected, including 100',()=>{
   for(const n of [6,7,10,100])assert.throws(()=>setup('Whist',n),/whist/);
 });
 test('All bracket sizes give one champion and exactly one grand final',()=>{
-  for(let n=2;n<=64;n++){
+  for(let n=2;n<=32;n++){
     const g=setup('Double Elimination',n);
     const rows=finish(g);
     assert.equal(g.tree.length,2*n-2);
-    assert.equal(rows.filter(r=>r.keys[0]===5).length,1);
+    assert.equal(rows.filter(r=>r.keys[0]===5).length,2);
   }
 });
 for(const format of ['Elimination','Double Elimination'])test(format+' keeps beach doubles together from setup and qualifying',()=>{
@@ -102,4 +102,38 @@ for(const format of ['Elimination','Double Elimination'])test(format+' keeps bea
   const qualifier=setup('Whist',8);finish(qualifier);
   const stage=startPlayoff(qualifier,format);finish(stage);
   for(const round of stage.rounds)for(const m of round.matches)assert.deepEqual(m.sides.map(s=>s.length),[2,2]);
+});
+function assertDoubles(game){
+  for(const round of game.rounds)for(const match of round.matches){
+    const players=match.sides.map(side=>side.flatMap(id=>game.teamRoster?.[id]||[game.names[id]]));
+    assert.deepEqual(players.map(side=>side.length),[2,2]);
+    assert.equal(new Set(players.flat()).size,4);
+  }
+}
+test('Every format and eligible playoff has four distinct players, including every final',()=>{
+  const roster=Array.from({length:8},(_,i)=>'Player '+i);
+  for(const format of formats){
+    for(const fixed of format==='Last One Standing'?[false,true]:[false]){
+      const game=create({title:'Test',names:roster,format,fixed,courts:2,target:21,rounds:3});
+      finish(game);assertDoubles(game);
+      if(game.tree||format==='Last One Standing')continue;
+      for(const f of ['Direct Playoffs','Elimination','Double Elimination','Lord Have Mercy']){
+        if(f==='Lord Have Mercy'&&game.teamRoster)continue;
+        const stage=startPlayoff(game,f);finish(stage);assertDoubles(stage);
+      }
+    }
+  }
+});
+test('Survival stops with two or three survivors and never draws a singles match',()=>{
+  for(const n of [4,5]){
+    const game=setup('Last One Standing',n,{lives:1});
+    const rows=finish(game);
+    assert.equal(rows.filter(r=>r.lives>0).length,n-2);
+    assert.equal(game.rounds.length,1);assert.throws(()=>advance(game));assertDoubles(game);
+  }
+});
+test('Late Swiss check-in requires a complete new pair',()=>{
+  const g=setup('Swiss System',3);
+  assert.throws(()=>checkIn(g,'Late'));checkIn(g,'Late','Partner');
+  finish(g);assertDoubles(g);
 });

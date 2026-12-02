@@ -11,7 +11,7 @@ An offline, mobile-first volleyball tournament manager. The format catalogue fol
 | Round Robin | Full circle schedule from the start, optionally split into groups. Scores may be entered in any round. |
 | Rounds | Draw a round of the circle schedule at a time, up to a complete cycle in each group. |
 | Whist | Every pair plays together exactly once and on opposing sides twice. Supported fields are 4n and 4n+1 up to 97, plus 101. The fixed schedules use mathematical starters from [Bill Butler](https://www.durangobill.com/BridgeCyclicSolutions.html), including the nine-player design attributed there to J. D. A. Wiseman. |
-| Last One Standing | Each loss costs a life. Choose rotating players or fixed teams. With fewer than four rotating players, play singles. The last surviving participant wins. |
+| Last One Standing | Each loss costs a life. Choose rotating players or fixed teams. Rotating doubles ends when fewer than four players have lives left; the standings decide the result. Fixed doubles continues until one team survives. |
 | Elimination | Seeded single-elimination bracket with first-round byes and an optional third-place match. |
 | Double Elimination | Upper and lower brackets meet in one grand final. |
 
