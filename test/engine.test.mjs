@@ -162,3 +162,23 @@ test('Bronze adds a match and only adds time if the final wave has no free court
     assert.equal(tournamentWaves(bronze)-tournamentWaves(final),courts===1?1:0);
   }
 });
+
+test('Eight Monster-DYP players each partner all seven others in every complete cycle', () => {
+  for (let trial=0;trial<24;trial++) {
+    const g=setup('Monster-DYP',8,{courts:1+trial%2,shuffle:trial%3!==0,rounds:14});
+    for(let cycle=0;cycle<2;cycle++){
+      const partners=g.names.map(()=>new Set());
+      for(let r=0;r<7;r++){
+        if(cycle||r)advance(g);
+        const matches=g.rounds.at(-1).matches;
+        assert.equal(matches.length,2);
+        assert.equal(new Set(matches.flatMap(m=>m.sides.flat())).size,8);
+        matches.forEach((match,i)=>{
+          for(const [a,b] of match.sides){partners[a].add(b);partners[b].add(a);}
+          saveScore(g,i,(trial+r+i)%3?[21,18]:[15,21]);
+        });
+      }
+      for(const row of partners)assert.equal(row.size,7);
+    }
+  }
+});

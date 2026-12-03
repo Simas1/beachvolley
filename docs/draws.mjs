@@ -89,6 +89,65 @@ export function swiss(game,rows) {
   }
   return [];
 }
+// Eight players have 28 possible partnerships and 105 ways to form four pairs.
+// A legal draw must leave enough disjoint sets of four pairs to finish the cycle.
+function eightPlayerDraw(game, rows, history) {
+  const ids = rows.map(r => r.id);
+  const position = new Map(ids.map((id,i) => [id,i]));
+  const edges = Array.from({length:8}, () => Array(8));
+  let index = 0;
+  for (let a=0;a<8;a++) for (let b=a+1;b<8;b++) {
+    edges[a][b] = edges[b][a] = 1 << index++;
+  }
+  let remaining = (1 << 28)-1;
+  const cycleStart = game.rounds.length - game.rounds.length%7;
+  for (const round of game.rounds.slice(cycleStart)) {
+    if (round.matches.length !== 2) return null;
+    for (const m of round.matches) for (const [a,b] of m.sides) {
+      const edge = edges[position.get(a)]?.[position.get(b)];
+      if (!(remaining & edge)) return null;
+      remaining ^= edge;
+    }
+  }
+
+  const draws = [];
+  function enumerate(pool, teams, mask) {
+    if (!pool.length) { draws.push({teams,mask}); return; }
+    const [a,...others] = pool;
+    for (const b of others) {
+      const edge = edges[a][b];
+      if (remaining & edge) enumerate(others.filter(x => x!==b), [...teams,[a,b]], mask|edge);
+    }
+  }
+  enumerate([0,1,2,3,4,5,6,7], [], 0);
+  const possible = new Map([[0,true]]);
+  function canFinish(mask) {
+    if (!possible.has(mask)) {
+      const firstEdge = mask & -mask;
+      possible.set(mask, draws.some(d => (d.mask & firstEdge) && (d.mask & mask)===d.mask && canFinish(mask ^ d.mask)));
+    }
+    return possible.get(mask);
+  }
+  let best, bestOpposition=Infinity, bestBalance=Infinity;
+  for (const draw of shuffled(draws)) {
+    if (!canFinish(remaining ^ draw.mask)) continue;
+    for (let opponent=1;opponent<4;opponent++) {
+      const rest=draw.teams.filter((_,i)=>i!==0 && i!==opponent);
+      const games=[[draw.teams[0],draw.teams[opponent]],rest];
+      let opposition=0, balance=0;
+      for (const [a,b] of games) {
+        for (const x of a) for (const y of b) opposition+=history.opponent(ids[x],ids[y]);
+        balance+=Math.abs(a[0]+a[1]-b[0]-b[1]);
+      }
+      if (opposition<bestOpposition || (opposition===bestOpposition && balance<bestBalance)) {
+        bestOpposition=opposition; bestBalance=balance;
+        best=games.map(match=>match.map(side=>side.map(i=>ids[i])));
+      }
+    }
+  }
+  return best;
+}
+
 export function mixed(game,rows) {
   const h=history(game), previous=game.rounds.at(-1), lastRest=new Set(previous?.rest);
   const order=new Map(rows.map((r,i)=>[r.id,i]));
@@ -102,6 +161,10 @@ export function mixed(game,rows) {
     const players=game.order.filter(id=>order.has(id)).slice(0,count);
     const teams=[];for(let i=0;i<count;i+=2)teams.push(players.slice(i,i+2));
     return teams.slice(0,teams.length/2).map((side,i)=>[side,teams[i+teams.length/2]]);
+  }
+  if (game.format==='Monster-DYP' && rows.length===8) {
+    const cycle=eightPlayerDraw(game,rows,h);
+    if (cycle) return cycle;
   }
   const last=new Set(previous.matches.flatMap(m=>m.sides.filter(s=>s.length===2).map(s=>pairKey(...s))));
   let best, bestCost;
