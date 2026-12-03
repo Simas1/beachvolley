@@ -147,3 +147,18 @@ test('Overview resolves each finalist independently from saved semifinal scores'
   saveScore(g,0,[9,21]);
   assert.deepEqual(overviewRounds(g)[1][0].sides,[g.rounds[0].matches[0].sides[1],null]);
 });
+
+test('Monster-DYP suggests a partner cycle for full courts and equal playing time with rests', async () => {
+  const {suggestedRounds}=await import('../docs/engine.mjs');
+  for(const n of [4,8,12,64])assert.equal(suggestedRounds(n),n-1);
+  for(const n of [5,6,7,10])assert.equal((Math.floor(n/4)*4*suggestedRounds(n))%n,0);
+});
+
+test('Bronze adds a match and only adds time if the final wave has no free court', () => {
+  for(const courts of [1,2]){
+    const final=setup('Elimination',4,{courts});
+    const bronze=setup('Elimination',4,{courts,bronze:true});
+    assert.equal(bronze.tree.length,final.tree.length+1);
+    assert.equal(tournamentWaves(bronze)-tournamentWaves(final),courts===1?1:0);
+  }
+});

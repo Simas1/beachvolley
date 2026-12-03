@@ -7,7 +7,10 @@ export const formats=['Monster-DYP','Swiss System','Round Robin','Rounds','Whist
 export const playoffs=['Elimination','Double Elimination','Direct Playoffs','Lord Have Mercy'];
 export const knockout=f=>['Elimination','Double Elimination'].includes(f);
 export const rotating=f=>['Monster-DYP','Last One Standing','Whist','Lord Have Mercy','Americano','Mexicano'].includes(f);
-export const suggestedRounds=legacy.suggestedRounds;
+export function suggestedRounds(players) {
+  // With full courts each player can have a different partner in every round.
+  return players % 4 === 0 ? players - 1 : legacy.suggestedRounds(players);
+}
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 export function create(options) {
   const {title,format,courts,rounds,target,lives=3,shuffle=true,dutch=false,groups=1,byeRating=false}=options;
