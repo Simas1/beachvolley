@@ -137,3 +137,13 @@ test('Late Swiss check-in requires a complete new pair',()=>{
   assert.throws(()=>checkIn(g,'Late'));checkIn(g,'Late','Partner');
   finish(g);assertDoubles(g);
 });
+
+test('Overview resolves each finalist independently from saved semifinal scores', async () => {
+  const {overviewRounds} = await import('../docs/overview.mjs');
+  const g = create({format:'Elimination',names:Array.from('ABCDEFGH'),courts:2,rounds:2,target:21,shuffle:false});
+  assert.deepEqual(overviewRounds(g)[1][0].sides,[null,null]);
+  saveScore(g,0,[21,9]);
+  assert.deepEqual(overviewRounds(g)[1][0].sides,[g.rounds[0].matches[0].sides[0],null]);
+  saveScore(g,0,[9,21]);
+  assert.deepEqual(overviewRounds(g)[1][0].sides,[g.rounds[0].matches[0].sides[1],null]);
+});

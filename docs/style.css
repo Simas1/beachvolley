@@ -19,3 +19,12 @@
 .match button:disabled{opacity:.55;cursor:default}
 
 .score-feedback:not(.error){color:#28643e;font-weight:600;margin:8px 0}
+#ov-scroll{overflow-x:auto;padding-bottom:12px}
+#ov-track{position:relative;display:flex;gap:32px;width:max-content;padding:6px 0}
+#ov-track svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#879485;stroke-width:1.5}
+.ov-round{position:relative;display:flex;flex-direction:column;gap:12px;width:clamp(195px,58vw,245px)}
+.ov-games{display:flex;flex:1;flex-direction:column;justify-content:space-around;gap:12px}
+.ov-card{border:1px solid #aeb8a9;border-radius:10px;padding:12px;background:#fffef9;overflow-wrap:anywhere}
+.ov-card.finished{background:#edf3df}.ov-card.planned{border-style:dashed;background:#f8f6ec}
+.ov-card strong{display:block;font-size:.85rem;margin:.25rem 0 .5rem}
+.ov-side{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:.2rem 0}

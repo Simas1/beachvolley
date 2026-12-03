@@ -1,3 +1,4 @@
+import {overviewRounds, prepareNextRound} from './overview.mjs';
 import {modes} from './modes.mjs';
 import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,winningScore,suggestedRounds,tournamentWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
@@ -19,7 +20,7 @@ const fixedSchedule=g=>Boolean(g.version)&&['Round Robin','Whist'].includes(g.fo
 const individual=g=>(rotating(g.format)&&!g.fixed)||g.solo||g.pairPlayers;
 const doublesDraw=g=>(rotating(g.format)&&!g.fixed)||g.pairPlayers;
 const editableRounds=f=>['Monster-DYP','Rounds','Swiss System'].includes(f);
-function persist(){try{if(game)sessionStorage.setItem(key,JSON.stringify(game));else sessionStorage.removeItem(key);storageOK=true;}catch{storageOK=false;}status();}
+function persist(){if(game)prepareNextRound(game);try{if(game)sessionStorage.setItem(key,JSON.stringify(game));else sessionStorage.removeItem(key);storageOK=true;}catch{storageOK=false;}status();}
 function status(){$('status').textContent=!storageOK?t('Session memory only · keep this page open','Laikina atmintis · neužverkite puslapio'):ready?t('Available offline','Veikia be interneto'):t('On this device','Šiame įrenginyje');}
 function modal(html){$('info').innerHTML=html;$('dialog').showModal();}
 function hero(title,sub){return '<div class="hero"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><div class="court" aria-hidden="true"></div></div>';}
@@ -249,9 +250,70 @@ function archivedDashboard(){
     game=null;setup();
   };
 }
+function overview(){
+  const columns=overviewRounds(game);
+  const finished=columns.flat().filter(m=>m.score).length;
+  const openEnded=game.format==='Last One Standing'&&!complete(game);
+  const progress=t('Matches finished','Baigtos rungtynės')+' · '+finished+(openEnded?'':' / '+columns.flat().length);
+  function card(m){
+    const planned=m.sides.some(side=>!side);
+    const label=m.score?t('Finished','Baigta'):planned?t('Planned','Planuojama'):t('Scheduled','Numatyta');
+    const node=game.tree?.[m.node];
+    const sides=m.sides.map((side,j)=>{
+      const ref=node?.[j===0?'a':'b'];
+      const source=ref?.id!==undefined&&!node.split
+        ? (ref.side==='winner'?t('Winner of match','Rungtynių laimėtojas'):t('Loser of match','Rungtynių pralaimėtojas'))+' #'+(ref.id+1)
+        : t('Pair to be drawn','Pora paaiškės po burtų');
+      const won=m.score&&m.score[j]>m.score[1-j];
+      return '<div class="ov-side"><span>'+(won?'🏆 ':'')+(side?esc(sideName(side)):source)+'</span><b>'+(m.score?.[j]??'—')+'</b></div>';
+    }).join('');
+    return '<article class="ov-card '+(m.score?'finished':planned?'planned':'scheduled')+'" '+(node?'data-node="'+m.node+'"':'')+'><small>'+(node?'#'+(m.node+1)+' · ':'')+courtLabel(m)+'</small><strong>'+label+'</strong>'+sides+'</article>';
+  }
+  const current=columns.findIndex(ms=>ms.some(m=>!m.score));
+  const body=columns.map((ms,i)=>'<div class="ov-round" '+(i===current?'data-current':'')+'><h3>'+t('Round','Ratas')+' '+(i+1)+'</h3><div class="ov-games">'+ms.map(card).join('')+'</div></div>').join('');
+  const pending=openEnded?'<div class="ov-round"><h3>'+t('Next round','Kitas ratas')+'</h3><div class="ov-card planned">'+t('Awaiting results','Laukiama rezultatų')+'</div></div>':'';
+  const winner=complete(game)?esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' · ')):t('Awaiting results','Laukiama rezultatų');
+  const podium='<div class="ov-round"><h3>🏆 '+t('First place','Pirmoji vieta')+'</h3><div class="ov-card">'+winner+'</div></div>';
+  const mirrored=game.format==='Elimination'&&columns.length===2&&columns[0].length===2&&columns[1].length===1;
+  const semi=i=>'<div class="ov-round"><h3>'+t('Semifinal','Pusfinalis')+' '+(i+1)+'</h3>'+card(columns[0][i])+'</div>';
+  const layout=mirrored?semi(0)+'<div class="ov-round"><h3>'+t('Final','Finalas')+'</h3>'+card(columns[1][0])+podium+'</div>'+semi(1):body+pending+podium;
+  return '<h2>'+t('Tournament overview','Turnyro apžvalga')+'</h2><p class="meta">'+progress+'</p><div id="ov-scroll" tabindex="0" role="region" aria-label="'+t('Tournament rounds','Turnyro ratai')+'"><div id="ov-track">'+layout+'</div></div>';
+}
+let overviewObserver;
+function layoutOverview(){
+  overviewObserver?.disconnect();
+  const track=$('ov-track');
+  if(!track)return;
+  const current=track.querySelector('[data-current]');
+  if(current)$('ov-scroll').scrollLeft=current.offsetLeft;
+  if(!game.tree)return;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('aria-hidden','true');track.prepend(svg);
+  const tree=game.tree;
+  function connect(){
+    if(!track.isConnected)return;
+    const base=track.getBoundingClientRect();
+    const nodes=new Map(Array.from(track.querySelectorAll('[data-node]'),el=>[Number(el.dataset.node),el.getBoundingClientRect()]));
+    const lines=[];
+    tree.forEach((node,id)=>{
+      const end=nodes.get(id);
+      for(const ref of [node.a,node.b]){
+        const start=nodes.get(ref.id);
+        if(!start||!end)continue;
+        const reverse=start.left>end.left;
+        const x=(reverse?start.left:start.right)-base.left,y=start.top+start.height/2-base.top;
+        const ex=(reverse?end.right:end.left)-base.left,ey=end.top+end.height/2-base.top;
+        lines.push('M'+x+' '+y+' H'+(ex+(reverse?12:-12))+' V'+ey+' H'+ex);
+      }
+    });
+    svg.innerHTML='<path d="'+lines.join(' ')+'"/>';
+  }
+  connect();overviewObserver=new ResizeObserver(connect);overviewObserver.observe(track);
+}
 function dashboard(){
   if(needsDoublesSetup(game)){archivedDashboard();return;}
-  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+(i?t('Standings','Lentelė'):t('Matches','Rungtynės'))+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():ranking())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
+  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','overview','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+[t('Matches','Rungtynės'),t('Overview','Apžvalga'),t('Standings','Lentelė')][i]+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():tab==='overview'?overview():ranking())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
+  layoutOverview();
   stageActions();
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;dashboard();});
   if($('round'))$('round').onchange=e=>{round=Number(e.target.value);dashboard();};
@@ -260,7 +322,7 @@ function dashboard(){
     form.oninput=()=>showScoreValidity(form);
   });
   app.querySelectorAll('[data-score]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{saveScore(game,Number(f.dataset.score),Array.from(f.querySelectorAll('input'),x=>x.valueAsNumber),round);if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score)){advance(game);round=game.rounds.length-1;}persist();dashboard();}catch{const feedback=f.querySelector('.score-feedback');feedback.classList.add('error');feedback.textContent=scoreRule();}});
-  if($('next'))$('next').onclick=()=>{try{advance(game);round=game.rounds.length-1;persist();dashboard();}catch{modal('<p>'+t('At least four active players are needed.','Reikia bent keturių aktyvių žaidėjų.')+'</p>');}};
+  if($('next'))$('next').onclick=()=>{try{if(game.nextDraw)game.rounds.push(game.nextDraw);else advance(game);round=game.rounds.length-1;persist();dashboard();}catch{modal('<p>'+t('At least four active players are needed.','Reikia bent keturių aktyvių žaidėjų.')+'</p>');}};
   $('reset').onclick=()=>{modal('<h2>'+t('End session?','Užbaigti sesiją?')+'</h2><p>'+t('The roster, matches and scores will be cleared from this session.','Bus pašalinti šios sesijos dalyviai, rungtynės ir rezultatai.')+'</p><button id="clear" class="primary">'+t('End and clear','Užbaigti ir išvalyti')+'</button>');$('clear').onclick=()=>{game=null;draft.names='';draft.title='';persist();$('dialog').close();render();};};
   $('share').onclick=exportSnapshot;
 }
@@ -326,7 +388,7 @@ function exportSnapshot(){
   game.rounds.forEach((r,i)=>{lines.push('',t('Round','Ratas')+' '+(i+1));r.matches.forEach(m=>lines.push(courtLabel(m)+' | '+m.sides.map(sideName).join(' vs ')+' | '+(m.score?.join(' – ')||'—')));if(r.rest.length)lines.push(t('Resting this round','Šį ratą ilsisi')+' · '+r.rest.map(id => game.names[id]).join(', '));});
   const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='BeachVolley.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function render(){document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'LT':'EN';game?dashboard():setup();status();}
+function render(){overviewObserver?.disconnect();document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'LT':'EN';game?dashboard():setup();status();}
 $('lang').onclick=()=>{lang=lang==='en'?'lt':'en';try{sessionStorage.setItem('bv.lang',lang);}catch{}render();};
 $('help').onclick=()=>modal('<h2>'+t('Courtside guide','Trumpa atmintinė')+'</h2><p>'+t('Keep this tab open during play. Scores survive a refresh. End session clears the tournament. Export a snapshot to share a copy of the results.','Žaisdami laikykite kortelę atvertą. Atnaujinus puslapį rezultatai išlieka. Užbaigus sesiją turnyras išvalomas. Rezultatais galite dalytis eksportavę suvestinę.')+'</p><p>'+t('On iPhone, use Safari → Share → Add to Home Screen. On Android, choose Install app in the browser menu. Open once online and wait for “Available offline”.','„iPhone“: „Safari“ → Dalytis → Į pradžios ekraną. „Android“ naršyklės meniu pasirinkite diegimą. Pirmą kartą prisijunkite prie interneto ir palaukite užrašo „Veikia be interneto“.')+'</p>');
 render();

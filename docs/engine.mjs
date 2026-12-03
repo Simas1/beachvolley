@@ -49,7 +49,7 @@ function installTree(g,sides){
   g.tree=bracket(sides,g.format==='Double Elimination',g.format==='Lord Have Mercy',g.bronze);
   g.limit=Math.max(...g.tree.map(node=>node.depth));
 }
-function circle(order,r){
+export function circle(order,r){
   const ring=order.slice();if(ring.length%2)ring.push(null);
   for(let i=0;i<r;i++)ring.splice(1,0,ring.pop());
   const pairs=[];
