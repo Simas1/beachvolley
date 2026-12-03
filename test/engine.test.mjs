@@ -182,3 +182,30 @@ test('Eight Monster-DYP players each partner all seven others in every complete 
     }
   }
 });
+
+test('Suggested Monster-DYP cycles give everyone equal play, equal rest and every partner', async () => {
+  const {suggestedRounds}=await import('../docs/engine.mjs');
+  for(const [players,rounds,matches] of [[6,9,6],[10,15,12],[12,11,11]]){
+    assert.equal(suggestedRounds(players),rounds);
+    for(const shuffle of [true,false])for(let courts=1;courts<=Math.floor(players/4);courts++){
+      const g=setup('Monster-DYP',players,{rounds,courts,shuffle});
+      const partners=g.names.map(()=>[]), rests=g.names.map(()=>0);
+      let previousRest=[];
+      for(let r=0;r<rounds;r++){
+        if(r)advance(g);
+        const round=g.rounds[r];
+        assert.equal(round.matches.length,Math.floor(players/4));
+        const active=round.matches.flatMap(m=>m.sides.flat());
+        assert.equal(new Set([...active,...round.rest]).size,players);
+        for(const id of round.rest){assert.ok(!previousRest.includes(id));rests[id]++;}
+        previousRest=round.rest;
+        round.matches.forEach((m,i)=>{
+          for(const [a,b] of m.sides){partners[a].push(b);partners[b].push(a);}
+          saveScore(g,i,(i+r)%3?[21,17]:[18,21]);
+        });
+      }
+      for(const row of partners){assert.equal(row.length,matches);assert.equal(new Set(row).size,players-1);}
+      assert.ok(rests.every(n=>n===rounds-matches));
+    }
+  }
+});

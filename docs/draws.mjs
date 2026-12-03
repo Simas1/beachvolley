@@ -1,3 +1,4 @@
+import {whist} from './whist.mjs';
 export function shuffled(list) {
   const result = list.slice();
   for (let i=result.length-1;i>0;i--) {
@@ -148,6 +149,58 @@ function eightPlayerDraw(game, rows, history) {
   return best;
 }
 
+// Each block rotates two equal groups of players. The first player of each
+// group rests in the starter, so everyone rests once per block.
+const partnerStarters = {
+  6: [
+    [[1,2],[4,5]],
+    [[1,5],[2,4]],
+    [[1,4],[2,5]],
+  ],
+  10: [
+    [[1,2],[3,6],[4,8],[7,9]],
+    [[1,3],[2,7],[4,6],[8,9]],
+    [[1,2],[3,9],[4,6],[7,8]],
+  ],
+};
+
+function plannedPartners(order,round) {
+  function slots(r) {
+    if (order.length===12) return whist(order.map((_,i)=>i),r%11).flat();
+    const half=order.length/2, block=Math.floor(r/half)%3;
+    const rotate=i=>Math.floor(i/half)*half+(i+r)%half;
+    return partnerStarters[order.length][block].map(side=>side.map(rotate));
+  }
+  // Match the existing first-round convention: adjacent entries partner up.
+  const first=slots(0).flat();
+  const positions=first.concat(order.map((_,i)=>i).filter(i=>!first.includes(i)));
+  const players=[];
+  positions.forEach((slot,i)=>{players[slot]=order[i];});
+  return slots(round).map(side=>side.map(i=>players[i]));
+}
+
+// Among the possible court assignments for these fixed partnerships, prefer
+// fresh opponents first and similar combined standings second.
+function assignOpponents(teams,h,rank) {
+  let best, lowestOpposition=Infinity, lowestImbalance=Infinity;
+  function assign(pool,matches,opposition,imbalance) {
+    if(!pool.length){
+      if(opposition<lowestOpposition || (opposition===lowestOpposition && imbalance<lowestImbalance)){
+        best=matches;lowestOpposition=opposition;lowestImbalance=imbalance;
+      }
+      return;
+    }
+    const [a,...others]=pool;
+    for(const b of others){
+      const encounters=a.reduce((n,x)=>n+h.opponent(x,b[0])+h.opponent(x,b[1]),0);
+      const gap=Math.abs(rank.get(a[0])+rank.get(a[1])-rank.get(b[0])-rank.get(b[1]));
+      assign(others.filter(side=>side!==b),[...matches,[a,b]],opposition+encounters,imbalance+gap);
+    }
+  }
+  assign(shuffled(teams),[],0,0);
+  return best;
+}
+
 export function mixed(game,rows) {
   const h=history(game), previous=game.rounds.at(-1), lastRest=new Set(previous?.rest);
   const order=new Map(rows.map((r,i)=>[r.id,i]));
@@ -161,6 +214,9 @@ export function mixed(game,rows) {
     const players=game.order.filter(id=>order.has(id)).slice(0,count);
     const teams=[];for(let i=0;i<count;i+=2)teams.push(players.slice(i,i+2));
     return teams.slice(0,teams.length/2).map((side,i)=>[side,teams[i+teams.length/2]]);
+  }
+  if (game.format==='Monster-DYP' && game.plannedPartners && !game.members) {
+    return assignOpponents(plannedPartners(game.order,game.rounds.length),h,order);
   }
   if (game.format==='Monster-DYP' && rows.length===8) {
     const cycle=eightPlayerDraw(game,rows,h);

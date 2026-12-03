@@ -8,6 +8,7 @@ export const playoffs=['Elimination','Double Elimination','Direct Playoffs','Lor
 export const knockout=f=>['Elimination','Double Elimination'].includes(f);
 export const rotating=f=>['Monster-DYP','Last One Standing','Whist','Lord Have Mercy','Americano','Mexicano'].includes(f);
 export function suggestedRounds(players) {
+  if (players===6 || players===10) return 3*players/2;
   // With full courts each player can have a different partner in every round.
   return players % 4 === 0 ? players - 1 : legacy.suggestedRounds(players);
 }
@@ -29,6 +30,7 @@ export function create(options) {
   if(format==='Whist'&&!whistSizes.includes(n))throw Error('whist');
   const ids=names.map((_,i)=>i), cycle=n-(n%2===0?1:0);
   const g={version:3,title,format,names,teamRoster,courts,target,lives,dutch,fixed,solo:false,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
+  if(format==='Monster-DYP' && [6,10,12].includes(n))g.plannedPartners=true;
   if(['Round Robin','Whist'].includes(format))g.limit=cycle;
   if(['Rounds','Swiss System'].includes(format))g.limit=Math.min(rounds,cycle);
   if(['Round Robin','Rounds'].includes(format)&&groups>1){

@@ -146,6 +146,9 @@ function updateCourtPreview() {
       const average = slots * draft.rounds / names.length;
       const games = Number.isInteger(average) ? average : Math.floor(average)+'–'+Math.ceil(average);
       details.push(t('Matches per player','Rungtynių vienam žaidėjui')+' · '+games);
+      if ((session.plannedPartners || names.length===8) && draft.rounds===recommended) {
+        details.push(t('Different partners per player','Skirtingų porininkų vienam žaidėjui')+' · '+(names.length-1));
+      }
     }
   }
   if ((!$('rounds') || $('rounds').validity.valid) && $('minutes').validity.valid) {
@@ -381,7 +384,7 @@ function managePlayers(){
   states.forEach(([v,label])=>$('status-choice').add(new Option(label,v)));
   const sync=()=>{const status=game.members?.[$('member').value]?.status||'';$('status-choice').value=status;$('apply').disabled=status==='removed';};
   $('member').onchange=sync;sync();
-  $('apply').onclick=()=>{const id=$('member').value;game.members??={};game.members[id]={...game.members[id],status:$('status-choice').value};persist();$('dialog').close();dashboard();};
+  $('apply').onclick=()=>{const id=$('member').value;if((game.members?.[id]?.status||'')===$('status-choice').value){$('dialog').close();return;}game.members??={};game.members[id]={...game.members[id],status:$('status-choice').value};persist();$('dialog').close();dashboard();};
   bindCheckIn();
 }
 function bindCheckIn(){
