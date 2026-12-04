@@ -33,7 +33,10 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 .manual summary{cursor:pointer;font-weight:700;padding:12px 0}
 .manual details{border-top:1px solid var(--line)}
 #help{border-radius:8px}
-.rest-option{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:4px 8px;margin-bottom:12px}
-.rest-option label{margin:0}
-#rest-help{border-radius:50%;width:44px;padding:0}
-#rest-note{grid-column:1/-1;background:var(--paper);padding:10px 12px;border-radius:8px;line-height:1.45}
+.setup-field{margin-bottom:14px}
+.field-heading{display:flex;align-items:center;gap:3px}
+#setup .field-heading label{display:block;flex:0 1 auto;min-width:0;margin:0}
+.field-heading input[type=checkbox]{display:inline;width:auto;min-height:0;margin:0}
+.field-info{display:inline-grid;place-items:center;min-height:32px;min-width:32px;padding:0;border:0;background:transparent}
+.field-info span{display:grid;place-items:center;width:16px;height:16px;border:1px solid currentColor;border-radius:50%;font:bold 12px Georgia,serif;color:#536658}
+.fields>.setup-field{display:flex;flex-direction:column;justify-content:space-between;flex:1;min-width:100px}
