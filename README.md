@@ -17,13 +17,13 @@ Run a beach volleyball tournament from your phone. Enter the players, assign cou
 
 | Format | How you play |
 | --- | --- |
-| <img src="docs/modes/monster.png" width="26" alt=""> **Partner Shuffle** | Enter individually and change partners. Each player earns their own ranking. A good fit when players might join late or take a break. |
-| <img src="docs/modes/whist.png" width="26" alt=""> **Full Partner Rotation** | Play the full schedule to partner with everyone once and face everyone twice. With eight players, that takes seven rounds. Setup checks whether your roster size works. |
-| <img src="docs/modes/robin.png" width="26" alt=""> **Round Robin** | Keep your partner. Play every team in your group, or choose how many rounds fit your time. |
-| <img src="docs/modes/swiss.png" width="26" alt=""> **Swiss System** | Fixed pairs face new opponents with similar records when possible. Standings account for opponent strength when match points are tied. |
-| <img src="docs/modes/elimination.png" width="26" alt=""> **Elimination** | Winning pairs advance to the final. Choose a third-place match if you want the losing semifinalists to play for bronze. |
-| <img src="docs/modes/double.png" width="26" alt=""> **Double Elimination** | A first loss in the upper bracket sends a pair to the lower bracket. The two bracket winners meet in one grand final. |
-| <img src="docs/modes/standing.png" width="26" alt=""> **Last One Standing** | Start with lives and lose one per defeat. Partners rotate by default. Choose fixed teams to stay together until one team survives. |
+| <img src="docs/modes/monster.png" width="26" alt="">&nbsp;<strong>Partner&nbsp;Shuffle</strong> | Enter individually and change partners. Each player earns their own ranking. A good fit when players might join late or take a break. |
+| <img src="docs/modes/whist.png" width="26" alt="">&nbsp;<strong>Full&nbsp;Partner&nbsp;Rotation</strong> | Play the full schedule to partner with everyone once and face everyone twice. With eight players, that takes seven rounds. Setup checks whether your roster size works. |
+| <img src="docs/modes/robin.png" width="26" alt="">&nbsp;<strong>Round&nbsp;Robin</strong> | Keep your partner. Play every team in your group, or choose how many rounds fit your time. |
+| <img src="docs/modes/swiss.png" width="26" alt="">&nbsp;<strong>Swiss&nbsp;System</strong> | Fixed pairs face new opponents with similar records when possible. Standings account for opponent strength when match points are tied. |
+| <img src="docs/modes/elimination.png" width="26" alt="">&nbsp;<strong>Elimination</strong> | Winning pairs advance to the final. Choose a third-place match if you want the losing semifinalists to play for bronze. |
+| <img src="docs/modes/double.png" width="26" alt="">&nbsp;<strong>Double&nbsp;Elimination</strong> | A first loss in the upper bracket sends a pair to the lower bracket. The two bracket winners meet in one grand final. |
+| <img src="docs/modes/standing.png" width="26" alt="">&nbsp;<strong>Last&nbsp;One&nbsp;Standing</strong> | Start with lives and lose one per defeat. Partners rotate by default. Choose fixed teams to stay together until one team survives. |
 
 ## Take it to the beach
 
