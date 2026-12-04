@@ -8,8 +8,7 @@ An offline, mobile-first volleyball tournament manager. The format catalogue fol
 | --- | --- |
 | Monster-DYP | Random doubles. Later draws prioritize rest distribution and fresh partnerships, followed by opponent variety and team balance. Rank by adjusted average match points, opponent average, set difference and rally difference. Late arrivals can fill a match with resting players. Pause, resume or withdraw players from future draws. |
 | Swiss System | Monrad or Dutch pairings, no rematches, optional scored byes. Standings use match points and two levels of Buchholz. The stage closes when no legal complete round remains. |
-| Round Robin | Full circle schedule from the start, optionally split into groups. Scores may be entered in any round. |
-| Rounds | Draw a round of the circle schedule at a time, up to a complete cycle in each group. |
+| Round Robin | Play every team for a full group schedule with scores in any order, or choose the number of rounds and play one round at a time. |
 | Whist | Every pair plays together exactly once and on opposing sides twice. Supported fields are 4n and 4n+1 up to 97, plus 101. The fixed schedules use mathematical starters from [Bill Butler](https://www.durangobill.com/BridgeCyclicSolutions.html), including the nine-player design attributed there to J. D. A. Wiseman. |
 | Last One Standing | Each loss costs a life. Choose rotating players or fixed teams. Rotating doubles ends when fewer than four players have lives left; the standings decide the result. Fixed doubles continues until one team survives. |
 | Elimination | Seeded single-elimination bracket with first-round byes and an optional third-place match. |

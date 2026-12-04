@@ -16,10 +16,10 @@ export const modes = {
   },
   'Round Robin': {
     icon: 'robin',
-    en: ["The full schedule is ready at the start. Each player or team meets every other entrant in their group once. In a group with an odd number of entrants, one rests each round.",
-      "You can enter results in any order. Once every scheduled match has a result, you can start playoffs seeded by group placings."],
-    lt: ["Visas tvarkaraštis sudaromas turnyro pradžioje. Kiekvienas dalyvis po kartą susitinka su visais kitais savo grupės dalyviais. Jei grupėje žaidėjų ar komandų skaičius nelyginis, kas ratą vienas dalyvis ilsisi.",
-      "Rezultatus galite įrašyti bet kuria tvarka. Įrašę visų suplanuotų rungtynių rezultatus, galite pradėti atkrintamąsias. Jų poros sudaromos pagal grupėse užimtas vietas."]
+    en: ['Play every team schedules all matches in your group from the start. Enter results in any order.',
+      'Choose number of rounds uses the same fixed pairs and opponents. Pick up to one full cycle and open one round at a time. In a group with an odd number of teams, one team rests each round.'],
+    lt: ['Pasirinkus „Žaisti su visomis komandomis“, visos grupės rungtynės suplanuojamos iš anksto. Rezultatus galima įrašyti bet kuria tvarka.',
+      'Pasirinkus „Pasirinkti ratų skaičių“, poros ir varžovų eilė lieka tie patys. Galima žaisti iki vieno viso ciklo, atveriant po vieną ratą. Jei grupėje komandų skaičius nelyginis, kiekvieną ratą viena ilsisi.']
   },
   'Last One Standing': {
     icon: 'standing',
@@ -27,13 +27,6 @@ export const modes = {
       "Once all scores for a round are in, the next round starts automatically. Rotating doubles ends when fewer than four players have lives left. Remaining lives decide first place, followed by last round played, set difference and point difference. In fixed doubles, the last team with a life wins."],
     lt: ["Pasirinkite, kiek gyvybių turės kiekvienas žaidėjas ar pastovi komanda. Pralaimėjus prarandama viena gyvybė. Žaidžiant kintančiomis poromis, abu pralaimėjusios poros žaidėjai praranda po gyvybę. Praradęs visas gyvybes dalyvis iškrenta.",
       "Įrašius visus rato rezultatus, kitas ratas prasideda automatiškai. Kintančių porų turnyras baigiasi, kai gyvybių lieka mažiau nei keturiems žaidėjams. Vietas lemia likusios gyvybės, paskutinis žaistas ratas, setų ir taškų skirtumai. Žaidžiant pastoviomis poromis laimi paskutinė gyvybių turinti komanda."]
-  },
-  Rounds: {
-    icon: 'rounds', name: 'Single Rounds',
-    en: ['Play one round at a time. Each team faces a different opponent in its group each round. You choose how many rounds to play, up to one full round robin.',
-      'Once every team has played every other team in its group, the schedule ends. A group of 6 teams can play up to 5 rounds.'],
-    lt: ['Žaidžiama po vieną ratą. Kiekviename rate komanda susitinka su vis kita savo grupės komanda. Galite pasirinkti, kiek ratų žaisti.',
-      'Kai visos grupės komandos tarpusavyje sužaidžia po vieną kartą, tvarkaraštis baigiasi. Pavyzdžiui, 6 komandų grupėje galima žaisti iki 5 ratų.']
   },
   Whist: {
     icon: 'whist',
