@@ -12,3 +12,22 @@ test('setup summarizes occupied courts and resting players in both languages', a
   await page.locator('#courts').selectOption('1');
   await expect(summary).toHaveText('Naudojama: 1 aikštelė · Ilsisi: 6 žaidėjai');
 });
+
+test('a short player list explains how many more players are needed', async ({page}) => {
+  await page.goto('/');
+  const names = page.locator('#names');
+  const hint = page.locator('#roster-count');
+  await names.fill('Simas\nTomas');
+  await page.locator('#setup .primary').click();
+  await expect(hint).toContainText('Add 2 more players to start. Doubles needs 4 players.');
+  await expect(names).toBeFocused();
+  await expect(page.locator('#error')).toBeEmpty();
+  await page.locator('#lang').click();
+  await expect(hint).toContainText('Pridėkite dar 2 žaidėjus.');
+  await names.fill('Simas\nTomas\nMarius');
+  await expect(hint).toContainText('Pridėkite dar 1 žaidėją.');
+  await names.fill('Simas\nTomas\nMarius\nEdgaras');
+  await expect(hint).not.toContainText('Pridėkite');
+  await page.locator('#setup .primary').click();
+  await expect(page.locator('[data-tab=matches]')).toBeVisible();
+});
