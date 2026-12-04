@@ -40,7 +40,7 @@ export const modes = {
   },
   'Last One Standing': {
     icon: 'standing', name: {en:'Last One Standing', lt:'Išlikimas'},
-    summary: {en: "Start with a set number of lives and lose one per defeat.", lt: "Pradėkite su pasirinktu gyvybių skaičiumi. Po kiekvieno pralaimėjimo prarandate po vieną gyvybę."},
+    summary: {en: "Partners rotate by default. Choose fixed teams to stay with the same partner. Each loss costs one life.", lt: "Pagal numatytąją tvarką porininkai keičiasi. Jei norite žaisti su tuo pačiu porininku, pasirinkite pastovias komandas. Pralaimėjus prarandama viena gyvybė."},
     details: {en: "With rotating partners, both players on the losing side lose one life each. Play ends when fewer than four players have lives left. Remaining lives decide first place, with the last round played as the first tiebreaker. With fixed teams, the last pair with a life wins.", lt: "Žaidžiant kintančiomis poromis, abu pralaimėjusios poros žaidėjai praranda po gyvybę. Kai gyvybių turi mažiau nei keturi žaidėjai, turnyras baigiasi. Pirmą vietą lemia likusios gyvybės, o jei jų po lygiai – paskutinis žaistas ratas. Žaidžiant pastoviomis poromis laimi paskutinė gyvybių turinti komanda."},
     participation: fixedParticipation,
     en: ["Choose how many lives each player or fixed team starts with. Each loss costs one life. In rotating doubles, both losing players lose a life each. Anyone who runs out of lives is eliminated.",
@@ -60,7 +60,7 @@ export const modes = {
   },
   Elimination: {
     icon: 'elimination', name: {en:'Elimination', lt:'Vieno minuso sistema'},
-    summary: {en: "One loss ends your run for the title.", lt: "Vienas pralaimėjimas užkerta kelią į čempionų titulą."},
+    summary: {en: "Play in fixed pairs. One loss ends your chance at the title.", lt: "Žaiskite pastoviomis poromis. Pralaimėjusios poros kelias į čempionų titulą baigiasi."},
     details: {en: "Winning pairs stay together and advance until two pairs meet in the final. The winner takes first place. Select Play for third place to give the two losing semifinalists a medal match of their own.", lt: "Laimėjusios poros lieka kartu ir keliauja į kitą ratą, kol dvi poros susitinka finale. Finalo laimėtojai užima pirmą vietą. Pasirinkus „Žaisti dėl trečios vietos“, pusfinaliuose pralaimėjusios poros susitinka dėl bronzos."},
     participation: fixedParticipation,
     en: ["Winners advance through a seeded bracket. One loss ends a player’s or team’s chance at the title. If the bracket has empty slots, the highest seeds advance past the first round automatically.",
@@ -70,7 +70,7 @@ export const modes = {
   },
   'Double Elimination': {
     icon: 'double', name: {en:'Double Elimination', lt:'Dviejų minusų sistema'},
-    summary: {en: "A first loss in the upper bracket sends you to the lower bracket. One grand final decides the title.", lt: "Pralaimėję viršutinėje lentelėje, pereinate į apatinę. Čempionus lemia vienos finalinės rungtynės."},
+    summary: {en: "Play in fixed pairs. A loss in the upper bracket sends your pair to the lower bracket, where another loss eliminates you. One grand final decides the title.", lt: "Žaiskite pastoviomis poromis. Pralaimėjusi viršutinėje lentelėje, pora pereina į apatinę. Ten pralaimėjusi ji iškrenta. Čempionus lemia vienos finalinės rungtynės."},
     details: {en: "After losing in the upper bracket, your pair can still reach the final through the lower bracket. A loss in the lower bracket eliminates your pair. The grand final decides the title even if its loser was previously unbeaten.", lt: "Pralaimėjusi viršutinėje lentelėje, pora vis dar gali pasiekti finalą per apatinę lentelę. Pralaimėjus apatinėje lentelėje, pora iškrenta. Čempionus lemia vienos finalinės rungtynės, net jei jas pralaimėjusi pora iki tol žaidė be pralaimėjimų."},
     participation: fixedParticipation,
     en: ["Everyone starts in the upper bracket. A loss there sends you to the lower bracket, where you can still reach the final. A loss in the lower bracket eliminates you.",
