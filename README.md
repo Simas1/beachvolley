@@ -15,15 +15,48 @@ Run a beach volleyball tournament from your phone. Enter the players, assign cou
 
 ## Choose a format
 
-| Format | How you play |
-| --- | --- |
-| <img src="docs/modes/monster.png" width="26" alt="">&nbsp;<strong>Partner&nbsp;Shuffle</strong> | Enter individually and change partners. Each player earns their own ranking. A good fit when players might join late or take a break. |
-| <img src="docs/modes/whist.png" width="26" alt="">&nbsp;<strong>Full&nbsp;Partner&nbsp;Rotation</strong> | Play the full schedule to partner with everyone once and face everyone twice. With eight players, that takes seven rounds. Setup checks whether your roster size works. |
-| <img src="docs/modes/robin.png" width="26" alt="">&nbsp;<strong>Round&nbsp;Robin</strong> | Keep your partner. Play every team in your group, or choose how many rounds fit your time. |
-| <img src="docs/modes/swiss.png" width="26" alt="">&nbsp;<strong>Swiss&nbsp;System</strong> | Fixed pairs face new opponents with similar records when possible. Standings account for opponent strength when match points are tied. |
-| <img src="docs/modes/elimination.png" width="26" alt="">&nbsp;<strong>Elimination</strong> | Winning pairs advance to the final. Choose a third-place match if you want the losing semifinalists to play for bronze. |
-| <img src="docs/modes/double.png" width="26" alt="">&nbsp;<strong>Double&nbsp;Elimination</strong> | A first loss in the upper bracket sends a pair to the lower bracket. The two bracket winners meet in one grand final. |
-| <img src="docs/modes/standing.png" width="26" alt="">&nbsp;<strong>Last&nbsp;One&nbsp;Standing</strong> | Start with lives and lose one per defeat. Partners rotate by default. Choose fixed teams to stay together until one team survives. |
+<table>
+  <thead>
+    <tr><th colspan="2">Format</th><th>How you play</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="middle"><img src="docs/modes/monster.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Partner&nbsp;Shuffle</strong></td>
+      <td>Enter individually and change partners. Each player earns their own ranking. A good fit when players might join late or take a break.</td>
+    </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/whist.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Full&nbsp;Partner&nbsp;Rotation</strong></td>
+      <td>Play the full schedule to partner with everyone once and face everyone twice. With eight players, that takes seven rounds. Setup checks whether your roster size works.</td>
+    </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/robin.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Round&nbsp;Robin</strong></td>
+      <td>Keep your partner. Play every team in your group, or choose how many rounds fit your time.</td>
+    </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/swiss.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Swiss&nbsp;System</strong></td>
+      <td>Fixed pairs face new opponents with similar records when possible. Standings account for opponent strength when match points are tied.</td>
+    </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/elimination.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Elimination</strong></td>
+      <td>Winning pairs advance to the final. Choose a third-place match if you want the losing semifinalists to play for bronze.</td>
+    </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/double.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Double&nbsp;Elimination</strong></td>
+      <td>A first loss in the upper bracket sends a pair to the lower bracket. The two bracket winners meet in one grand final.</td>
+    </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/standing.png" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>Last&nbsp;One&nbsp;Standing</strong></td>
+      <td>Start with lives and lose one per defeat. Partners rotate by default. Choose fixed teams to stay together until one team survives.</td>
+    </tr>
+  </tbody>
+</table>
 
 ## Take it to the beach
 
