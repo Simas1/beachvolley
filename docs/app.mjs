@@ -293,7 +293,7 @@ function updateCourtPreview(clampRounds=true,drawRequested=false) {
 
 }
 function readDraft(){for(const id of ['shuffle','fixed','dutch','solo','byeRating','bronze'])if($(id))draft[id]=$(id).checked;for(const id of ['title','names','courts','rounds','target','minutes','extraMinutes','lives','groups'])if($(id))draft[id]=['title','names'].includes(id)?$(id).value:Number($(id).value);}
-const sideName=side=>side.map(id=>game.names[id]).join(' / ');
+const sideName=(side,stage=game)=>side.map(id=>stage.names[id]).join(' / ');
 function eliminatedIcon(){
   const label=t('Eliminated · no lives left','Iškrito · gyvybių nebeliko');
   return ' <img class="eliminated-icon" src="./modes/eliminated.svg" alt="'+label+'" title="'+label+'">';
@@ -316,13 +316,13 @@ function courtLabel(m,stage=game){
   const label=labels[node?.label];
   return (label?label+' · ':'')+t('Wave','Pamaina')+' '+m.wave+' · '+t('Court','Aikštelė')+' '+(m.onCourt||m.court);
 }
-function ranking(){
-  if(game.groups)return '<h2>'+t('Group standings','Grupių lentelės')+'</h2>'+game.groups.map((ids,i)=>'<h3>'+t('Group','Grupė')+' '+(i+1)+'</h3>'+rankingTable(ids)).join('');
-  return rankingTable();
+function ranking(stage=game){
+  if(stage.groups)return '<h2>'+t('Group standings','Grupių lentelės')+'</h2>'+stage.groups.map((ids,i)=>'<h3>'+t('Group','Grupė')+' '+(i+1)+'</h3>'+rankingTable(ids,stage)).join('');
+  return rankingTable(undefined,stage);
 }
-function survivalFinish(rows){
+function survivalFinish(rows,stage){
   const first=rows[0].r;
-  if(game.fixed)return t(first.name+' won as the only pair with lives left.',first.name+' laimėjo, nes tik ši pora dar turėjo gyvybių.');
+  if(stage.fixed)return t(first.name+' won as the only pair with lives left.',first.name+' laimėjo, nes tik ši pora dar turėjo gyvybių.');
   const survivors=rows.filter(({r})=>r.lives>0).length;
   const end=t('Only '+survivors+' players had lives left. Another doubles match needs four.',
     'Gyvybių dar turėjo tik '+survivors+' žaidėjai. Kitoms dvejetų rungtynėms reikia keturių.');
@@ -345,18 +345,18 @@ function survivalFinish(rows){
   return end+' '+t(first.name+' and '+next.name+' tied on lives. '+first.name+' won on the tiebreaker for '+reasons[key]+' ('+first.keys[key]+' vs '+next.keys[key]+').',
     first.name+' ir '+next.name+' turėjo po lygiai gyvybių. Pirmąją vietą nulėmė '+reasons[key]+' ('+first.keys[key]+' ir '+next.keys[key]+').');
 }
-function finalResult(rows){
-  if(!game.version || !rows.length)return rule();
-  if(game.format==='Last One Standing')return survivalFinish(rows);
-  if(game.tree || game.format==='Direct Playoffs'){
-    const finalNode=game.tree?.findLastIndex(node=>node.label!=='bronze');
-    const match=game.tree?game.rounds.flatMap(r=>r.matches).find(m=>m.node===finalNode):game.rounds[0].matches[0];
-    if(!match?.score)return rule();
+function finalResult(rows,stage){
+  if(!stage.version || !rows.length)return rule(stage);
+  if(stage.format==='Last One Standing')return survivalFinish(rows,stage);
+  if(stage.tree || stage.format==='Direct Playoffs'){
+    const finalNode=stage.tree?.findLastIndex(node=>node.label!=='bronze');
+    const match=stage.tree?stage.rounds.flatMap(r=>r.matches).find(m=>m.node===finalNode):stage.rounds[0].matches[0];
+    if(!match?.score)return rule(stage);
     const winner=Number(match.score[1]>match.score[0]);
-    const names=sideName(match.sides[winner]), opponent=sideName(match.sides[1-winner]);
+    const names=sideName(match.sides[winner],stage), opponent=sideName(match.sides[1-winner],stage);
     const score=match.score[winner]+'–'+match.score[1-winner];
-    const event=game.format==='Direct Playoffs'?t('the first-place match','rungtynes dėl pirmos vietos'):
-      game.format==='Double Elimination'?t('the grand final','didįjį finalą'):t('the final','finalą');
+    const event=stage.format==='Direct Playoffs'?t('the first-place match','rungtynes dėl pirmos vietos'):
+      stage.format==='Double Elimination'?t('the grand final','didįjį finalą'):t('the final','finalą');
     return t(names+' won '+event+' against '+opponent+', '+score+'.',
       names+' laimėjo '+event+' prieš '+opponent+' rezultatu '+score+'.');
   }
@@ -374,9 +374,9 @@ function finalResult(rows){
   const diff=t('rally point difference','pelnytų ir praleistų taškų skirtumas');
   const points=t('match points','turnyro taškai');
   let criteria=[points,margin,diff];
-  if(game.format==='Monster-DYP')criteria=[t('adjusted average match points','pakoreguotas turnyro taškų vidurkis'),
+  if(stage.format==='Monster-DYP')criteria=[t('adjusted average match points','pakoreguotas turnyro taškų vidurkis'),
     t('opponents’ average match points','varžovų turnyro taškų vidurkis'),margin,diff];
-  if(game.format==='Swiss System')criteria=[points,t('opponents’ total match points (Buchholz)','varžovų turnyro taškų suma (Buchholco rodiklis)'),
+  if(stage.format==='Swiss System')criteria=[points,t('opponents’ total match points (Buchholz)','varžovų turnyro taškų suma (Buchholco rodiklis)'),
     t('opponents’ total Buchholz (second-order Buchholz)','varžovų Buchholco rodiklių suma')];
   let digits=2;
   const value=n=>n.toLocaleString(lang,{maximumFractionDigits:digits});
@@ -387,19 +387,19 @@ function finalResult(rows){
   return t(first.name+' and '+next.name+' tied on '+criteria[0]+'. '+first.name+' took first on '+criteria[key]+' ('+comparison+').',
     first.name+' ir '+next.name+' pagrindinis rodiklis sutapo ('+criteria[0]+'). Pirmąją vietą nulėmė '+criteria[key]+' ('+value(first.keys[key])+' ir '+value(next.keys[key])+').');
 }
-function rankingTable(ids){
-  const finished=complete(game);
-  const rows=ranked(ids);
-  const explanation=finished?finalResult(rows):rule();
+function rankingTable(ids,stage){
+  const finished=complete(stage);
+  const rows=ranked(ids,stage);
+  const explanation=finished?finalResult(rows,stage):rule(stage);
   const trophy=finished?' <span role="img" aria-label="'+t('First place','Pirmoji vieta')+'">🏆</span>':'';
   const columns=[['played',t('Played','Žaista')],['wins',t('Wins','Perg.')],['points',t('Pts','Tšk.')]];
-  if(game.format==='Monster-DYP')columns.unshift(['fair','ØP*'],['oppAverage','ØBH']);
-  if(game.format==='Swiss System')columns.push(['bh','BH₁'],['bh2','BH₂']);
-  if(game.format==='Last One Standing')columns.unshift(['lives',t('Lives','Gyvybės')]);
+  if(stage.format==='Monster-DYP')columns.unshift(['fair','ØP*'],['oppAverage','ØBH']);
+  if(stage.format==='Swiss System')columns.push(['bh','BH₁'],['bh2','BH₂']);
+  if(stage.format==='Last One Standing')columns.unshift(['lives',t('Lives','Gyvybės')]);
   columns.push(['diff','+/−']);
   return '<h2>'+t('Standings','Lentelė')+'</h2><p>'+esc(explanation)+'</p><div class="board"><table><thead><tr>'+
     ['#',t('Entry','Dalyvis'),...columns.map(c=>c[1])].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
-    rows.map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(place===1?trophy:'')+(game.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
+    rows.map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(place===1?trophy:'')+(stage.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
       (['fair','oppAverage'].includes(key)?r[key].toFixed(2)+(key==='fair'&&r.corrected?'*':''):r[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function ranked(ids,stage=game){
@@ -566,11 +566,19 @@ function qualifyingProgress(stage,finished){
   return finished<total?t('Qualifying ended after '+finished+' of '+total+' planned matches.','Atranka baigėsi sužaidus '+finished+' iš '+total+' suplanuotų rungtynių.'):
     t('Matches finished','Baigtos rungtynės')+' · '+finished+' / '+total;
 }
+function stageSwitcher(labels){
+  if(!game.previous)return '';
+  return '<div class="tabs">'+labels.map((label,i)=>
+    '<button data-stage="'+i+'" aria-pressed="'+(Boolean(i)===qualifyingView)+'">'+label+'</button>').join('')+'</div>';
+}
+function standingsView(){
+  return stageSwitcher([t('Playoff Standings','Atkrintamųjų lentelė'),t('Qualifying Standings','Atrankos lentelė')])+
+    ranking(qualifyingView&&game.previous?game.previous:game);
+}
 function overview(){
   const archived=Boolean(game.previous&&qualifyingView);
   const stage=archived?game.previous:game;
-  const switcher=game.previous?'<div class="tabs">'+[t('Playoff Overview','Atkrintamųjų apžvalga'),t('Qualifying Overview','Atrankos apžvalga')].map((label,i)=>
-    '<button data-overview-stage="'+i+'" aria-pressed="'+(Boolean(i)===archived)+'">'+label+'</button>').join('')+'</div>':'';
+
 
   const columns=archived?stage.rounds.map(r=>r.matches):overviewRounds(stage);
   const finished=columns.flat().filter(m=>m.score).length;
@@ -606,7 +614,7 @@ function overview(){
   const mirrored=stage.format==='Elimination'&&columns.length===2&&columns[0].length===2&&columns[1].length===1;
   const semi=i=>'<div class="ov-round"><h3>'+t('Semifinal','Pusfinalis')+' '+(i+1)+'</h3>'+card(columns[0][i],1)+'</div>';
   const layout=mirrored?semi(0)+'<div class="ov-round"><h3>'+t('Final','Finalas')+'</h3>'+card(columns[1][0],2)+podium+'</div>'+semi(1):body+pending+(archived&&!complete(stage)?'':podium);
-  return switcher+'<h2>'+(archived?t('Qualifying Overview','Atrankos apžvalga'):t('Tournament overview','Turnyro apžvalga'))+'</h2><p class="meta">'+(archived?qualifyingProgress(stage,finished):progress)+'</p>'+(archived?'':'<p class="meta">'+estimate+'</p>')+'<div id="ov-scroll" tabindex="0" role="region" aria-label="'+t('Tournament rounds','Turnyro ratai')+'"><div id="ov-track">'+layout+'</div></div>';
+  return stageSwitcher([t('Playoff Overview','Atkrintamųjų apžvalga'),t('Qualifying Overview','Atrankos apžvalga')])+'<h2>'+(archived?t('Qualifying Overview','Atrankos apžvalga'):t('Tournament overview','Turnyro apžvalga'))+'</h2><p class="meta">'+(archived?qualifyingProgress(stage,finished):progress)+'</p>'+(archived?'':'<p class="meta">'+estimate+'</p>')+'<div id="ov-scroll" tabindex="0" role="region" aria-label="'+t('Tournament rounds','Turnyro ratai')+'"><div id="ov-track">'+layout+'</div></div>';
 }
 let overviewObserver;
 let qualifyingView=false;
@@ -643,12 +651,12 @@ function layoutOverview(){
 function dashboard(){
   if(needsDoublesSetup(game)){archivedDashboard();return;}
   initializeCourts();
-  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','overview','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+[t('Matches','Rungtynės'),t('Overview','Apžvalga'),t('Standings','Lentelė')][i]+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():tab==='overview'?overview():ranking())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
+  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','overview','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+[t('Matches','Rungtynės'),t('Overview','Apžvalga'),t('Standings','Lentelė')][i]+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():tab==='overview'?overview():standingsView())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
   layoutOverview();
   stageActions();
-  app.querySelectorAll('[data-overview-stage]').forEach(button=>button.onclick=()=>{
-    qualifyingView=button.dataset.overviewStage==='1';dashboard();
-    app.querySelector('[data-overview-stage][aria-pressed=true]').focus();
+  app.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
+    qualifyingView=button.dataset.stage==='1';dashboard();
+    app.querySelector('[data-stage][aria-pressed=true]').focus();
   });
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;dashboard();});
   app.querySelectorAll('[data-score]').forEach(form=>bindScoreForm(form,false));
@@ -702,7 +710,7 @@ function bindScoreForm(form,correction){
       const feedback=form.querySelector('.score-feedback');
       feedback.classList.add('error');
       feedback.textContent=error.message==='dependent'?
-        t('This would change a match already started in round ','Ši pataisa pakeistų jau pradėtas rungtynes. Ratas ')+error.round+' · '+error.match.sides.map(sideName).join(' vs '):scoreRule();
+        t('This would change a match already started in round ','Ši pataisa pakeistų jau pradėtas rungtynes. Ratas ')+error.round+' · '+error.match.sides.map(side=>sideName(side)).join(' vs '):scoreRule();
       return;
     }
     if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score))advance(game);
@@ -749,10 +757,6 @@ function stageActions(){
       draft={...draft,format:game.format,title:game.title,names:game.names.join('\n'),courts:game.courts,target:game.target,bronze:game.bronze,solo:false};
       game=null;persist();render();$('names').focus();
     };
-  }
-  if(game.previous){
-    const button=document.createElement('button');button.textContent=t('Qualifying standings','Atrankos lentelė');
-    actions.append(button);button.onclick=()=>{const stage=game;game=stage.previous;const html=ranking();game=stage;modal(html);};
   }
   if(game.format==='Swiss System'&&game.rounds.length===1&&game.rounds[0].matches.some(m=>!m.score)){
     const join=document.createElement('button');join.textContent=t('Late check-in','Naujas dalyvis');actions.append(join);
