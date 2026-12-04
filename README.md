@@ -1,35 +1,45 @@
-# BeachVolley
+# <img src="docs/icon-192.png" width="38" alt=""> BeachVolley
 
-An offline, mobile-first volleyball tournament manager. The format catalogue follows the [KickerTool manual](https://tournament.app/manual/kickertool/modes/). The draws and tables run locally, with no accounts, server or runtime dependencies.
+Run a beach volleyball tournament from your phone. Enter the players, assign courts, keep score courtside and see who takes first place. BeachVolley runs on your device in English or Lithuanian and works offline after the first load.
 
-## Formats
+**[Open BeachVolley](https://simas1.github.io/beachvolley/)** · [Organizer’s guide](guide/README.md) · [Choose a format](#choose-a-format)
 
-| Starting format | Draw and ranking |
+![Two matches in progress in Sunday doubles, with a separate scoreboard for each court.](guide/images/matches.png)
+
+## Your first tournament
+
+1. **Pick a format.** Try **Partner Shuffle** for an individual prize or **Round Robin** if players already have partners.
+2. **Enter one player per line.** For fixed teams, lines 1 and 2 form a pair, then lines 3 and 4. Choose the available courts and check the green summary. With six players, one court starts and two players rest.
+3. **Tap Start tournament.** In **Matches**, use **+** and **−** on the court where the rally happened. At a winning score of 21, a 21–19 set is complete. At 21–20, keep playing until one side leads by two. Tap **Save score** to record the result.
+4. **Follow the finish.** **Progress** shows matches played and estimated time remaining. **Standings** shows the ranking and explains what decided first place. Use **Export snapshot** to keep a copy before ending the session.
+
+## Choose a format
+
+| Format | How you play |
 | --- | --- |
-| Partner Shuffle (Monster-DYP) | Rotating doubles with rounds drawn in advance. A free court can start the earliest scheduled match with four available players, keeping its partners and opponents. Rank by adjusted average match points, opponent average, set difference and rally difference. Late arrivals can fill a match with resting players. Pause, resume or withdraw players from future draws. |
-| Swiss System | Monrad or Dutch pairings, no rematches, optional scored byes. Standings use match points and two levels of Buchholz. The stage closes when no legal complete round remains. |
-| Round Robin | Play every team for a full group schedule with scores in any order, or choose the number of rounds and play one round at a time. |
-| Full Partner Rotation (Whist) | Every pair plays together exactly once and on opposing sides twice. Supported fields are 4n and 4n+1 up to 97, plus 101. The fixed schedules use mathematical starters from [Bill Butler](https://www.durangobill.com/BridgeCyclicSolutions.html), including the nine-player design attributed there to J. D. A. Wiseman. |
-| Last One Standing | Each loss costs a life. Choose rotating players or fixed teams. Rotating doubles ends when fewer than four players have lives left; the standings decide the result. Fixed doubles continues until one team survives. |
-| Elimination | Seeded single-elimination bracket with first-round byes and an optional third-place match. |
-| Double Elimination | Upper and lower brackets meet in one grand final. |
+| <img src="docs/modes/monster.png" width="26" alt=""> **Partner Shuffle** | Enter individually and change partners. Each player earns their own ranking. A good fit when players might join late or take a break. |
+| <img src="docs/modes/whist.png" width="26" alt=""> **Full Partner Rotation** | Play the full schedule to partner with everyone once and face everyone twice. With eight players, that takes seven rounds. Setup checks whether your roster size works. |
+| <img src="docs/modes/robin.png" width="26" alt=""> **Round Robin** | Keep your partner. Play every team in your group, or choose how many rounds fit your time. |
+| <img src="docs/modes/swiss.png" width="26" alt=""> **Swiss System** | Fixed pairs face new opponents with similar records when possible. Standings account for opponent strength when match points are tied. |
+| <img src="docs/modes/elimination.png" width="26" alt=""> **Elimination** | Winning pairs advance to the final. Choose a third-place match if you want the losing semifinalists to play for bronze. |
+| <img src="docs/modes/double.png" width="26" alt=""> **Double Elimination** | A first loss in the upper bracket sends a pair to the lower bracket. The two bracket winners meet in one grand final. |
+| <img src="docs/modes/standing.png" width="26" alt=""> **Last One Standing** | Start with lives and lose one per defeat. Partners rotate by default. Choose fixed teams to stay together until one team survives. |
 
-After qualification, start a seeded elimination bracket, double elimination, or **Direct Playoffs** (adjacent places). **Lord Have Mercy** forms doubles from an even individual field and splits winning partners before their next match. Within a round, matches scheduled at the same time form a group. Group numbers appear when a round needs multiple groups. Duration estimates count simultaneous matches once per group and exclude breaks.
+## Take it to the beach
 
-BeachVolley uses one volleyball set per match with a two-point winning margin. A match win earns two ranking points. Draw searches implement the published priorities independently. KickerTool's exact internal weights and random draws have not been independently verified. Foosball-specific match options and overlapping-round pre-draw are outside this implementation.
+Open the app online before heading to the courts and look for **Available offline** in the footer. To keep it on your home screen, use **Share → Add to Home Screen** in Safari or the install action in your Android browser. Run the session on the organizer’s device. An exported snapshot is a shareable text copy.
 
-## Session and installation
+For worked examples, court scheduling, score corrections and playoff timing, see the [organizer’s guide](guide/README.md). For the exact ranking calculations, open **Manual** in the app and select a format.
 
-Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share → Add to Home Screen**. In Android use the browser's install action. Load the installed app online until **Available offline** appears. The service worker caches application files. Ending a session clears matches and scores. Select **Save the player list on this device for next time** to prefill the next tournament, even after closing the app. Clear the checkbox when ending a session to forget the saved list. Export a text snapshot to share a static copy.
+## Run and test locally
 
-## Tournament tests
+| Task | Command |
+| --- | --- |
+| Preview the app at [localhost:8000](http://localhost:8000) | `python3 -m http.server 8000 --directory docs` |
+| Run tournament tests with Node.js 22 or later | `node --test` |
+| Run browser tests with Google Chrome and Python 3 installed | `npm ci` followed by `npm run test:browser` |
+| Preview a release build | `node scripts/build-pages.mjs` followed by `python3 -m http.server 8000 --directory dist` |
 
-Run `node --test` with Node 22 or later. GitHub runs the **Tournament rules** check on pushes and pull requests. The Pages build also runs the tournament engine tests before publishing.
+GitHub’s **Tournament rules** check exercises all seven starting formats, rosters of 4–24 players, 1–6 courts, and playoff draws including first-round byes. Browser tests cover the controls organizers use. GitHub Pages publishes app changes from `main`. The app footer and offline cache share a release number derived from commits affecting the published app. Local source previews show `v-dev`.
 
-The required check also runs browser tests for playoff availability. To run them locally with Google Chrome and Python 3 installed, run `npm ci` and `npm run test:browser`. They play matches through the interface and compare the available playoff formats with the English and Lithuanian manual entries.
-
-The matrix exercises 4–24 players with 1–6 courts across all seven formats, including both Round Robin schedules and both Last One Standing variants. It plays supported setups to completion, checks unsupported rosters, and exercises excess court capacity. The tests check doubles pairings, court conflicts, standings, survival and playoff outcomes. Partner Shuffle tests let the lowest-numbered available court finish first to exercise uneven court speeds. Draws use repeatable seeds so a failing setup can be reproduced.
-
-## Run or publish
-
-Run `python3 -m http.server 8000 --directory docs` for a local preview. GitHub Actions publishes the app to Pages on changes to the app or its publishing files on main. The footer and offline cache use the same release number, calculated from the number of commits affecting those files. Local source previews show v-dev. To preview a release build, run `node scripts/build-pages.mjs` and serve the dist folder.
+BeachVolley independently implements tournament formats described in the KickerTool manual and adapts them for beach doubles. Full Partner Rotation uses published Whist schedules, including the nine-player design credited to J. D. A. Wiseman. [KickerTool format manual](https://tournament.app/manual/kickertool/modes/) · [Bill Butler’s Whist schedules](https://www.durangobill.com/BridgeCyclicSolutions.html)
