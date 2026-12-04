@@ -21,6 +21,8 @@ const calculations = {
   'King of the Court':[fixed,
     [modes['King of the Court'].summary.en,modes['King of the Court'].summary.lt],
     [modes['King of the Court'].details.en,modes['King of the Court'].details.lt],
+    ['In Matches, tap Start round before the first serve. After each rally, tap Rally won beside the winning pair. For example, if you have 4 points and win as challengers, you move across with 4. Win the next rally on the king’s side and you have 5.',
+     'Skiltyje „Rungtynės“ prieš pirmą padavimą spauskite „Pradėti ratą“. Po kiekvieno kamuolio spauskite „Laimėtas kamuolys“ prie jį laimėjusios poros. Pavyzdžiui, jei turite 4 taškus ir laimite varžovų pusėje, pereinate į karalių pusę su tais pačiais 4 taškais. Ten laimėję kitą kamuolį jau turėsite 5.'],
     ['After each timed qualifying round the lowest pair drops out. The survivors start in ranking order with zero points. With two or three pairs you start directly in the final. The first pair to reach the final target wins, or the leader wins when time expires. Ties go to the longest scoring streak in that round, then to the pair earlier in that round’s starting order.',
      'Po kiekvieno atrankos rato iškrinta paskutinė pora. Likusios poros kitą ratą pradeda pagal užimtas vietas, nuo nulio taškų. Jei yra dvi arba trys poros, iškart žaidžiamas finalas. Laimi pirmoji finalo taškų ribą pasiekusi pora arba daugiausia taškų surinkusi pora pasibaigus laikui. Esant lygiosioms, lemia ilgiausia to rato iš eilės pelnytų taškų serija, paskui – ankstesnė vieta rato pradžios eilėje.']],
   'Monster-DYP': [
@@ -61,7 +63,7 @@ const openSchedule = [
 ];
 export function courtTiming(format,lang){
   const rules={
-    'King of the Court':['Start the clock when play begins. When time runs out, record the rally already in play or finish the round immediately if no rally is underway.','Paleiskite laikmatį pradėję žaisti. Pasibaigus laikui įrašykite tuo metu žaidžiamo kamuolio rezultatą. Jei kamuolys nežaidžiamas, iškart užbaikite ratą.'],
+    'King of the Court':['Qualifying rounds run until time expires, even if a pair reaches 21 points. At 0:00, record the last rally if it was in play, or tap Finish round. Tap Next round to see the new order. The final can also end early when a pair reaches the final target (default 15 points).','Atrankos ratas trunka iki laiko pabaigos, net jei pora surenka 21 tašką. Kai laikmatis rodo 0:00, įrašykite jau pradėto kamuolio rezultatą arba spauskite „Užbaigti ratą“. Paspaudę „Kitas ratas“ pamatysite naują porų eilę. Finalas gali baigtis anksčiau, kai pora pasiekia nustatytą taškų ribą (pagal numatytąją nuostatą – 15).'],
     Whist:openSchedule,
     'Monster-DYP':['All rounds are drawn in advance. On a free court, Start now opens the earliest planned match with four available players. Starting early keeps the drawn partners and opponents. Changing the roster redraws rounds that have not started.',
       'Visų ratų poros ir varžovai nustatomi iš anksto. Kai aikštelė laisva, „Pradėti dabar“ atveria pirmas suplanuotas rungtynes, kurių visi keturi žaidėjai laisvi. Pradėjus anksčiau porininkai ir varžovai nesikeičia. Pasikeitus dalyviams iš naujo sudaromi dar nepradėti ratai.'],

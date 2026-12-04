@@ -10,8 +10,8 @@ export const formatGroups = [
 export const modes = {
   'King of the Court': {
     icon:'crown', name:{en:'King of the Court',lt:'Aikštelės karalius'},
-    summary:{en:'Keep your partner. Win a rally as challengers to take the king’s side, where each rally you win earns a point.',lt:'Žaiskite su tuo pačiu porininku. Laimėję kamuolio žaidimą kaip varžovai, pereisite į karalių pusę. Ten kiekvienas laimėtas kamuolys vertas taško.'},
-    details:{en:'Two to five pairs share one court. Challengers serve. The losing pair goes to the back of the queue, and the next challengers step on.',lt:'Vienoje aikštelėje žaidžia nuo dviejų iki penkių porų. Padavimą atlieka varžovai. Kamuolį pralaimėjusi pora stoja į eilės galą, o į aikštelę ateina kita pora.'},
+    summary:{en:'Two to five fixed pairs share one court. Challengers always serve. Only the pair on the king’s side can score.',lt:'Vienoje aikštelėje žaidžia 2–5 pastovios poros. Visada paduoda varžovų pora. Taškus pelnyti gali tik karalių pusėje žaidžianti pora.'},
+    details:{en:'If the king’s pair wins the rally, they earn 1 point and stay. If the challengers win, they earn 0 points and move to the king’s side to receive the next serve. After each rally, the losing pair goes to the back of the queue and the first pair in line serves.',lt:'Jei kamuolį laimi karalių pora, ji pelno 1 tašką ir lieka savo pusėje. Jei laimi varžovai, jie gauna 0 taškų ir pereina į karalių pusę priimti kito padavimo. Kamuolį pralaimėjusi pora stoja į eilės galą, o paduoda pirma eilėje esanti pora.'},
     participation:fixedParticipation
   },
   'Swiss System': {
