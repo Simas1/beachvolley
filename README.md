@@ -22,6 +22,12 @@ BeachVolley uses one volleyball set per match with a two-point winning margin. A
 
 Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share → Add to Home Screen**. In Android use the browser's install action. Load the installed app online until **Available offline** appears. The service worker caches application files. Ending a session clears matches and scores. Select **Save the player list on this device for next time** to prefill the next tournament, even after closing the app. Clear the checkbox when ending a session to forget the saved list. Export a text snapshot to share a static copy.
 
+## Tournament tests
+
+Run `node --test` with Node 22 or later. GitHub runs the **Tournament rules** check on pushes and pull requests. The Pages build also runs the suite before publishing.
+
+The matrix exercises 4–24 players with 1–6 courts across all seven formats, including both Round Robin schedules and both Last One Standing variants. It plays supported setups to completion, checks unsupported rosters, and exercises excess court capacity. The tests check doubles pairings, court conflicts, standings, survival and playoff outcomes. Partner Shuffle tests let the lowest-numbered available court finish first to exercise uneven court speeds. Draws use repeatable seeds so a failing setup can be reproduced.
+
 ## Run or publish
 
-Run `node --test` with Node 22 or later. Run `python3 -m http.server 8000 --directory docs` for a local preview. GitHub Actions publishes the app to Pages on changes to the app or its publishing files on main. The footer and offline cache use the same release number, calculated from the number of commits affecting those files. Local source previews show v-dev. To preview a release build, run `node scripts/build-pages.mjs` and serve the dist folder.
+Run `python3 -m http.server 8000 --directory docs` for a local preview. GitHub Actions publishes the app to Pages on changes to the app or its publishing files on main. The footer and offline cache use the same release number, calculated from the number of commits affecting those files. Local source previews show v-dev. To preview a release build, run `node scripts/build-pages.mjs` and serve the dist folder.
