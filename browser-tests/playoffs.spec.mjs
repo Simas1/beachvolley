@@ -97,14 +97,31 @@ for (const lang of ['en', 'lt']) {
   }
 }
 
-for (const format of ['Monster-DYP','Whist']) {
-  test(format + ' requires an even eligible roster', async ({page}) => {
-    await setup(page, {format}, 'en', 5);
-    const matches = format === 'Whist' ? 5 : 1;
-    for (let i = 0; i < matches; i++) await saveMatch(page);
-    await expect(page.locator('.playoff-settings')).toContainText('an even count');
-    await expect(page.locator('#start-playoffs')).toBeHidden();
-  });
+for (const lang of ['en', 'lt']) {
+  for (const format of ['Monster-DYP', 'Whist']) {
+    test(format + ' explains an odd eligible roster (' + lang + ')', async ({page}) => {
+      const finished = format === 'Whist';
+      await setup(page, {format}, lang, 9);
+      for (let i = 0; i < (finished ? 18 : 2); i++) await saveMatch(page);
+      const panel = page.locator('.playoff-settings');
+      await expect(panel.getByRole('heading')).toHaveText(lang === 'en' ? 'Playoffs unavailable' : 'Atkrintamosios negalimos');
+      await expect(panel).toContainText(lang === 'en'
+        ? 'Eligible players · 9. One player would be left without a partner.'
+        : 'Galintys žaisti žaidėjai · 9. Vienas žaidėjas liktų be porininko.');
+      await expect(page.locator('#start-playoffs')).toBeHidden();
+      if (finished) {
+        await page.locator('[data-tab=standings]').click();
+        const winners = await page.locator('.board tbody tr')
+          .filter({has: page.getByRole('img', {name: lang === 'en' ? 'First place' : 'Pirmoji vieta'})})
+          .locator('td:nth-child(2)').allTextContents();
+        expect(winners.length).toBeGreaterThan(0);
+        const names = winners.map(name => name.replace('🏆', '').trim());
+        await expect(panel).toContainText('🏆 ' + new Intl.ListFormat(lang).format(names) + ' ');
+      } else {
+        await expect(panel).not.toContainText('🏆');
+      }
+    });
+  }
 }
 
 test('Partner Shuffle counts only eligible players when offering playoffs', async ({page}) => {
@@ -116,7 +133,7 @@ test('Partner Shuffle counts only eligible players when offering playoffs', asyn
     await page.locator('#member').selectOption(member);
     await page.locator('#status-choice').selectOption(status);
     await page.locator('#apply').click();
-    await expect(page.locator('.playoff-settings')).toContainText('at least four eligible players');
+    await expect(page.locator('.playoff-settings')).toContainText('Eligible players · ' + (status === 'paused' ? 3 : 2) + '. At least four players are needed to form two pairs.');
     await expect(page.locator('#start-playoffs')).toBeHidden();
   }
 });
