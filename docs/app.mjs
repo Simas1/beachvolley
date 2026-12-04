@@ -541,13 +541,12 @@ function dashboard(){
 function offerCourtStart(slot,finished){
   const {match,index}=slot;
   const returning=match.sides.flat().filter(id=>finished.sides.flat().includes(id)).map(id=>game.names[id]);
-  const help=t('Choose “Start now” to play the scheduled match with the same partners and opponents. Choose “Wait” to give players more time to rest.',
-    'Pasirinkite „Pradėti dabar“, kad žaidėjai iškart žaistų su tais pačiais porininkais prieš tuos pačius varžovus. Pasirinkite „Palaukti“, kad žaidėjai turėtų daugiau laiko pailsėti.');
+  const help=t('Start now opens scoring for the upcoming match shown here. Close this window if the players need more rest.',
+    'Pasirinkę „Pradėti dabar“ galėsite skaičiuoti čia nurodytų būsimų rungtynių taškus. Jei žaidėjams reikia daugiau poilsio, užverkite šį langą.');
   modal('<h2>'+t('Court '+match.court+' is free',match.court+' aikštelė laisva')+'</h2><p>'+
     t('Round','Ratas')+' '+(slot.round+1)+' · '+match.sides.map(side=>esc(sideName(side))).join(' vs ')+'</p>'+
     (returning.length?'<p>'+t('Just played','Ką tik žaidė')+' · '+esc(returning.join(', '))+'</p>':'')+
     '<div class="actions"><button id="court-start" class="primary">'+t('Start now','Pradėti dabar')+'</button>'+
-    '<button id="court-wait">'+t('Wait','Palaukti')+'</button>'+
     '<button class="field-info" id="court-info" aria-expanded="false" aria-controls="court-help" aria-label="'+
     t('How starting early affects rest and fairness','Kaip ankstesnė pradžia veikia poilsį ir lygias galimybes')+'"><span aria-hidden="true">i</span></button></div>'+
     '<p id="court-help" hidden>'+esc(help)+'</p>');
@@ -556,7 +555,6 @@ function offerCourtStart(slot,finished){
     help.hidden=!help.hidden;
     $('court-info').setAttribute('aria-expanded',String(!help.hidden));
   };
-  $('court-wait').onclick=()=>$('dialog').close();
   $('court-start').onclick=()=>{
     round=slot.round;
     match.draftScore=['0','0'];
