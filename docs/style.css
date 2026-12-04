@@ -58,7 +58,10 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 .court-state.occupied{background:#dcebdd}.court-state.free{background:#ffdebe}
 .next-pairs{line-height:1.9;font-weight:700}
 .court-box .score-row{flex-wrap:wrap}
-button.ov-card{text-align:left;color:inherit;width:100%;font-weight:inherit}
+button.ov-result{display:block;text-align:left;color:inherit;width:100%;font:inherit;background:transparent;border:0;padding:0;overflow-wrap:anywhere}
+.match-details{border-top:1px solid var(--line);margin-top:.5rem;font-size:.875rem}
+.match-details summary{cursor:pointer;padding:.5rem 0;font-weight:700}
+.match-details p{margin:.5rem 0}
 .playoff-settings{margin-top:1rem}
 .playoff-settings>div{margin-bottom:.75rem}
 .playoff-settings input[type=checkbox]{display:inline;width:auto;min-height:0}
