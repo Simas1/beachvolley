@@ -56,3 +56,6 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 .next-pairs{line-height:1.9;font-weight:700}
 .court-box .score-row{flex-wrap:wrap}
 button.ov-card{text-align:left;color:inherit;width:100%;font-weight:inherit}
+.playoff-settings{margin-top:1rem}
+.playoff-settings>div{margin-bottom:.75rem}
+.playoff-settings input[type=checkbox]{display:inline;width:auto;min-height:0}
