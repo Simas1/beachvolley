@@ -67,6 +67,11 @@ export function circle(order,r){
   for(let i=0;i<ring.length/2;i++)if(ring[i]!==null&&ring.at(-1-i)!==null)pairs.push([[ring[i]],[ring.at(-1-i)]]);
   return pairs;
 }
+export function matchCredit(score, side){
+  const diff=score[side]-score[1-side];
+  const wins=Number(diff>0);
+  return {diff,wins,points:2*wins};
+}
 export function standings(g){
   if(!g.version)return legacy.standings(g);
   const rows=g.names.map((name,id)=>({name,id,played:0,wins:0,losses:0,points:0,diff:0,byes:0,stage:0,opponents:[],lives:g.lives}));
@@ -80,9 +85,9 @@ export function standings(g){
     for(const m of round.matches){
       if(!m.score)continue;
       m.sides.forEach((side,i)=>side.forEach(id=>{
-        const r=rows[id],delta=m.score[i]-m.score[1-i];
-        r.played++;r.diff+=delta;r.opponents.push(...m.sides[1-i]);r.stage=index+1;
-        if(delta>0){r.wins++;r.points+=2;}else{r.losses++;r.lives--;}
+        const r=rows[id],{diff,wins,points}=matchCredit(m.score,i);
+        r.played++;r.diff+=diff;r.opponents.push(...m.sides[1-i]);r.stage=index+1;
+        if(wins){r.wins++;r.points+=points;}else{r.losses++;r.lives--;}
       }));
     }
   }
