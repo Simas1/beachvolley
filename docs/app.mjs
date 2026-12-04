@@ -192,10 +192,13 @@ function partnerSummary(session){
     return number+' '+t(max===1?enOne:enMany,({one:ltOne,few:ltFew})[ltForm]||ltOther);
   }
   const frequencies=counts.map(row=>Array.from(row.values()));
+  const twice=frequencies.map(row=>row.filter(n=>n===2).length);
+  const min=Math.min(...twice),max=Math.max(...twice);
+  const repeatCount=min===max?String(min):min+'–'+max;
   return [
     metric(frequencies.map(row=>row.reduce((a,b)=>a+b,0)),'match per player','matches per player','rungtynės vienam žaidėjui','rungtynės vienam žaidėjui','rungtynių vienam žaidėjui'),
     metric(counts.map(row=>row.size),'different partner','different partners','skirtingas porininkas','skirtingi porininkai','skirtingų porininkų'),
-    metric(frequencies.map(row=>row.filter(n=>n===2).length),'partner played with twice','partners played with twice','porininkas po du kartus','porininkai po du kartus','porininkų po du kartus')
+    t('you partner with '+repeatCount+' of them twice','su '+repeatCount+' iš jų žaisite po du kartus')
   ].join(' · ')+'.';
 }
 function updateCourtPreview(clampRounds=true,drawRequested=false) {
