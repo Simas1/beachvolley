@@ -41,3 +41,6 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 .field-info span{display:grid;place-items:center;width:16px;height:16px;border:1px solid currentColor;border-radius:50%;font:bold 12px Georgia,serif;color:#536658}
 .fields>.setup-field{display:flex;flex-direction:column;justify-content:space-between;flex:1;min-width:100px}
 .mode-description summary{cursor:pointer;padding:9px 0;font-weight:650}
+
+.format-group{display:grid;gap:8px}
+.format-group h3{margin:8px 0 2px;font-size:1.05rem;letter-spacing:normal}
