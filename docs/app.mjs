@@ -789,8 +789,8 @@ function stageActions(){
   panel.className='panel playoff-settings';
   actions.after(panel);
   const title=t('Optional playoffs','Papildomos atkrintamosios');
-  const explanation=t('Finish the scheduled rounds to see the winner in Standings. Start playoffs only if you want extra matches to decide the title.',
-    'Sužaidus suplanuotus ratus, nugalėtoją matysite rezultatų lentelėje. Pradėkite atkrintamąsias, jei norite, kad nugalėtoją lemtų papildomos rungtynės.');
+  const explanation=t('You can play all scheduled rounds and award first place from the standings. To finish sooner, you can start playoffs early once the current matches are complete. The current standings seed the playoffs, and the playoff results decide the title.',
+    'Galite sužaisti visus suplanuotus ratus ir skirti pirmąją vietą pagal rezultatų lentelę. Jei norite turnyrą užbaigti anksčiau, pasibaigus einamosioms rungtynėms galite pradėti atkrintamąsias. Dalyviai išskirstomi pagal dabartinę lentelę, o nugalėtoją lemia atkrintamųjų rezultatai.');
   panel.innerHTML='<h2>'+title+'</h2><p>'+explanation+'</p>';
   const eligible=standings(game).filter(row=>!game.members?.[row.id]?.status).length;
   if(individual(game)&&(eligible<4||eligible%2)){
