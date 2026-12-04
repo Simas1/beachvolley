@@ -422,7 +422,7 @@ function rule(stage=game){
   if(stage.format==='Last One Standing')return t('Lives remaining, then last round played.','Likusios gyvybės, tada paskutinis žaistas ratas.');
   return t('Two points per win. Ties use set difference, then rally difference.','Už pergalę – du taškai. Toliau lyginami setų ir taškų skirtumai.');
 }
-function showScoreValidity(form){
+function showScoreValidity(form,saving=false){
   const button=form.querySelector('button[type=submit]');
   const inputs=Array.from(form.querySelectorAll('input'));
   const scores=inputs.map(input=>input.valueAsNumber);
@@ -440,16 +440,19 @@ function showScoreValidity(form){
         'Jei pralaimėjusi pusė surinko '+lower+' tšk., setas būtų pasibaigęs rezultatu '+needed+'–'+lower+'.');
     }else if(higher<needed){
       inPlay=true;
-      message=t('The set is still in play.','Setas dar nesibaigė.');
+      message=saving?t('The set is still in play. To save, one side must have at least '+game.target+' points and lead by at least 2.',
+        'Setas dar nesibaigė. Rezultatą galima įrašyti, kai komanda turi bent '+game.target+' taškų ir pirmauja bent 2 taškais.'):
+        t('The set is still in play.','Setas dar nesibaigė.');
     }
   }
   const valid=filled&&!message;
   const winner=valid?scores.indexOf(Math.max(...scores)):-1;
   form.querySelectorAll('.winner-icon').forEach((icon,i)=>{icon.hidden=i!==winner;});
   const feedback=form.querySelector('.score-feedback');
-  feedback.classList.toggle('error',Boolean(message)&&!inPlay);
+  feedback.classList.toggle('error',Boolean(message)&&(!inPlay||saving));
   feedback.textContent=message;
-  if(button)button.disabled=!valid;
+  if(button)button.disabled=!valid&&!inPlay;
+  return valid;
 }
 function scoreRule() {
   return t('Play to '+game.target+'. Finish as soon as one side reaches the target and leads by at least 2.',
@@ -712,6 +715,7 @@ function bindScoreForm(form,correction){
   });
   form.onsubmit=event=>{
     event.preventDefault();
+    if(!showScoreValidity(form,true))return;
     const score=Array.from(form.querySelectorAll('input'),x=>x.valueAsNumber);
     try{
       if(correction)game=correctedResult(game,r,index,score);
