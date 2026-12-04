@@ -33,3 +33,7 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 .manual summary{cursor:pointer;font-weight:700;padding:12px 0}
 .manual details{border-top:1px solid var(--line)}
 #help{border-radius:8px}
+.rest-option{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:4px 8px;margin-bottom:12px}
+.rest-option label{margin:0}
+#rest-help{border-radius:50%;width:44px;padding:0}
+#rest-note{grid-column:1/-1;background:var(--paper);padding:10px 12px;border-radius:8px;line-height:1.45}

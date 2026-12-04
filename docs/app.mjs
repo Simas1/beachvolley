@@ -33,13 +33,22 @@ function setup(){
   const schedule=nameOf(draft.format)==='Round Robin'
     ? '<label>'+t('Round Robin schedule','Round Robin tvarkaraštis')+'<select id="robin-schedule"><option value="Round Robin">'+t('Play every team','Žaisti su visomis komandomis')+'</option><option value="Rounds" '+(draft.format==='Rounds'?'selected':'')+'>'+t('Choose number of rounds','Pasirinkti ratų skaičių')+'</option></select></label>'
     : '';
+  const restOption='<div class="rest-option">'+toggle('byeRating',t('Count a rest round as a win','Poilsio ratą įskaityti kaip pergalę'))+
+    '<button type="button" id="rest-help" aria-controls="rest-note" aria-expanded="false" aria-label="'+t('How are rest rounds scored?','Kaip skiriami taškai už poilsio ratą?')+'">?</button>'+
+    '<p id="rest-note" hidden>'+t('With 5 teams, 4 play and 1 has no opponent that round. The resting team gets a win and 2 points if checked, or 0 points if unchecked. This applies only to a scheduled rest.',
+    'Jei yra 5 komandos, 4 žaidžia, o 1 tame rate neturi varžovo. Pažymėjus šią parinktį, besiilsinčiai komandai įskaitoma pergalė ir skiriami 2 taškai. Nepažymėjus ji gauna 0 taškų. Tai taikoma tik tvarkaraštyje numatytam poilsiui.')+'</p></div>';
   const settings=(draft.format==='Elimination'?toggle('bronze',t('Play for third place','Žaisti dėl trečios vietos')):'')+(['Round Robin','Rounds'].includes(draft.format)?number('groups',t('Groups','Grupės'),32):'')+
-    (['Swiss System','Round Robin','Rounds'].includes(draft.format)?toggle('byeRating',t('Count byes as wins','Laisvas ratas – pergalė')):'')+
+    (['Swiss System','Round Robin','Rounds'].includes(draft.format)?restOption:'')+
     toggle('shuffle',t('Shuffle starting order','Sumaišyti pradinę eilę'))+
     (draft.format==='Swiss System'?toggle('dutch',t('Dutch pairings','Olandiškas poravimas')):'')+
     (draft.format==='Last One Standing'?number('lives',t('Lives','Gyvybės'),12)+toggle('fixed',t('Use fixed teams','Nekintančios komandos')):'');
   app.innerHTML=hero(t('Tournament desk','Turnyrų centras'),t('Beach volleyball · Session setup','Paplūdimio tinklinis · Turnyro kūrimas'))+
   '<form id="setup"><div class="layout"><section class="panel"><h2>'+t('Tournament Modes','Turnyro formatai')+'</h2><div class="formats">'+Object.keys(modes).map(modeChoice).join('')+'</div></section><section class="panel"><h2>'+t('Session details','Turnyro duomenys')+'</h2><label>'+t('Tournament name','Turnyro pavadinimas')+'<input id="title" maxlength="64" placeholder="'+t('Beach session','Paplūdimio turnyras')+'" value="'+esc(draft.title)+'"></label><label>'+(players?t('Players','Žaidėjai'):t('Teams','Komandos'))+'<small>'+(draft.pairPlayers?t('One player per line. Lines 1 and 2 form a team, then 3 and 4, and so on.','Po vieną žaidėją eilutėje. Pirmi du sudaro porą, tada trečias ir ketvirtas ir t. t.'):players?t('One player per line','Po žaidėją eilutėje'):t('One fixed pair per line · 2–64 teams','Po porą eilutėje · 2–64 komandos'))+'</small><span class="roster-field"><span class="roster-gutter" aria-hidden="true"><span id="roster-numbers"></span></span><textarea rows="4" id="names" aria-describedby="roster-duplicates" wrap="off" required>'+esc(draft.names)+'</textarea></span></label><p class="roster-total" id="roster-count" role="status"></p><p id="roster-duplicates" role="status"></p>'+schedule+'<div class="fields">'+('<label>'+t('Courts','Aikštelės')+'<select id="courts"></select></label>')+(!editableRounds(draft.format)?'':number('rounds',t('Number of rounds','Ratų skaičius'),64))+number('target',t('Winning Score','Taškai pergalei'),99)+number('minutes',t('Minutes per match','Minutės rungtynėms'),240)+'</div>'+(!editableRounds(draft.format)?'':'<small>'+t('A match is one pair against another. A round includes all its scheduled matches.','Rungtynėse žaidžia dvi poros. Ratą sudaro visos tam ratui suplanuotos rungtynės.')+'</small>')+settings+'<p id="court-preview" class="capacity" role="status" hidden></p><p id="plan" aria-live="polite"></p><p id="error" class="error" role="alert"></p><button class="primary">'+t('Start tournament →','Pradėti turnyrą →')+'</button></section></div></form>';
+  if($('rest-help'))$('rest-help').onclick=()=>{
+    const note=$('rest-note');
+    note.hidden=!note.hidden;
+    $('rest-help').setAttribute('aria-expanded',String(!note.hidden));
+  };
   updateRosterNumbers();
   $('names').onscroll=alignRosterNumbers;
   updateCourtOptions();

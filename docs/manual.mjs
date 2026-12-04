@@ -5,8 +5,8 @@ const leagueRanking = [
   'Už pergalę skiriami 2 turnyro taškai, už pralaimėjimą – 0. Surinkus vienodai taškų, pirmiausia lyginamas pergalių ir pralaimėjimų skirtumas, tada visų pelnytų ir praleistų žaidimo taškų skirtumas. Sutapus ir šiems rodikliams, dalijamasi vieta.'
 ];
 const bye = [
-  'If a team rests, it normally earns 0 points. With “Count byes as wins”, the rest counts as a win worth 2 points. At a winning score of 21, the app credits a 21–11 result for point difference. At other targets, the losing score is half the target rounded up.',
-  'Besisiilsinti komanda paprastai taškų negauna. Pasirinkus „Laisvas ratas – pergalė“, jai įskaitoma pergalė ir 2 taškai. Žaidžiant iki 21, taškų skirtumui įskaitomas rezultatas 21–11. Pasirinkus kitą ribą, pralaimėjusios pusės taškai lygūs pusei ribos, suapvalintai aukštyn.'
+  'If a team rests, it normally earns 0 points. With “Count a rest round as a win”, the rest counts as a win worth 2 points. At a winning score of 21, the app credits a 21–11 result for point difference. At other targets, the losing score is half the target rounded up.',
+  'Besisiilsinti komanda paprastai taškų negauna. Pasirinkus „Poilsio ratą įskaityti kaip pergalę“, jai įskaitoma pergalė ir 2 taškai. Žaidžiant iki 21, taškų skirtumui įskaitomas rezultatas 21–11. Pasirinkus kitą ribą, pralaimėjusios pusės taškai lygūs pusei ribos, suapvalintai aukštyn.'
 ];
 const fixed = [
   'Enter one player per line. The first two form a team, then the next two, and so on. Partners stay together for the tournament.',
