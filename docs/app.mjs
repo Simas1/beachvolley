@@ -14,9 +14,11 @@ const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const nameOf=format=>format==='Rounds'?'Round Robin':format;
 function modeChoice(format){
   const mode=modes[format],selected=nameOf(draft.format)===format;
-  const paragraphs=mode[lang]||mode.en;
   return '<button type="button" class="format" data-format="'+format+'" aria-pressed="'+selected+'"><img class="mode-icon" src="./modes/'+mode.icon+'.png" alt=""><span>'+nameOf(format)+'</span></button>'+
-    (selected?'<div class="mode-description">'+paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>':'');
+    (selected?'<div class="mode-description"><strong>'+esc(mode.summary[lang])+'</strong><details><summary>'+
+      t('How it works','Kaip žaidžiama')+'</summary><p>'+esc(mode.details[lang])+'</p><p><b>'+
+      t('Can players join, take a break, or leave?','Ar žaidėjai gali prisijungti, padaryti pertrauką ar pasitraukti?')+
+      '</b><br>'+esc(mode.participation[lang])+'</p></details></div>':'');
 }
 const fixedSchedule=g=>Boolean(g.version)&&['Round Robin','Whist'].includes(g.format);
 const individual=g=>(rotating(g.format)&&!g.fixed)||g.solo||g.pairPlayers;
