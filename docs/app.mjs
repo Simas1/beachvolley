@@ -818,17 +818,31 @@ function stageActions(){
   const panel=document.createElement('section');
   panel.className='panel playoff-settings';
   actions.after(panel);
+  const eligible=standings(game).filter(row=>!game.members?.[row.id]?.status).length;
+  if(individual(game)&&(eligible<4||eligible%2)){
+    const heading=document.createElement('h2');
+    heading.textContent=t('Playoffs unavailable','Atkrintamosios negalimos');
+    const note=document.createElement('p');
+    const count=t('Eligible players','Galintys žaisti žaidėjai')+' · '+eligible+'. ';
+    note.textContent=count+(eligible<4
+      ? t('At least four players are needed to form two pairs.','Dviem poroms sudaryti reikia bent keturių žaidėjų.')
+      : t('One player would be left without a partner.','Vienas žaidėjas liktų be porininko.'));
+    panel.append(heading,note);
+    if(complete(game)){
+      const winners=ranked().filter(row=>row.place===1).map(row=>row.r.name);
+      const result=document.createElement('p');
+      result.textContent='🏆 '+new Intl.ListFormat(lang).format(winners)+' '+(winners.length===1
+        ? t('finished first in the final standings.','galutinėje lentelėje užėmė pirmąją vietą.')
+        : t('share first place in the final standings.','galutinėje lentelėje dalijasi pirmąja vieta.'));
+      panel.append(result);
+    }
+    return;
+  }
   const title=t('Optional playoffs','Papildomos atkrintamosios');
   const explanation=['Whist','Round Robin'].includes(game.format)?t('You can award first place from the final standings or use those standings to seed a playoff for the title.',
     'Pirmąją vietą galite skirti pagal galutinę lentelę arba pagal ją išskirstyti dalyvius atkrintamosioms dėl titulo.'):t('You can play all scheduled rounds and award first place from the standings. To finish sooner, you can start playoffs early once the current matches are complete. The current standings seed the playoffs, and the playoff results decide the title.',
     'Galite sužaisti visus suplanuotus ratus ir skirti pirmąją vietą pagal rezultatų lentelę. Jei norite turnyrą užbaigti anksčiau, pasibaigus einamosioms rungtynėms galite pradėti atkrintamąsias. Dalyviai išskirstomi pagal dabartinę lentelę, o nugalėtoją lemia atkrintamųjų rezultatai.');
   panel.innerHTML='<h2>'+title+'</h2><p>'+explanation+'</p>';
-  const eligible=standings(game).filter(row=>!game.members?.[row.id]?.status).length;
-  if(individual(game)&&(eligible<4||eligible%2)){
-    const note=document.createElement('p');
-    note.textContent=t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).');
-    panel.append(note);return;
-  }
   const formatNotes={
     'Elimination':t('One loss ends a pair’s run for the title. The pair that wins the final takes first place.','Pralaimėjusi pora pasitraukia iš kovos dėl titulo. Finalą laimėjusi pora užima pirmą vietą.'),
     'Double Elimination':t('A first loss sends a pair to the lower bracket. The upper and lower bracket winners play one final for the title.','Pirmą kartą pralaimėjusi pora pereina į apatinę lentelę. Viršutinės ir apatinės lentelių laimėtojos susitinka viename finale.'),
