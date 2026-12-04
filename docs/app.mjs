@@ -587,6 +587,12 @@ function overview(){
   const left=archived?0:remainingMinutes(stage,columns);
   const estimate=(openEnded?t('Estimated time left this round','Numatoma likusi šio rato trukmė'):t('Estimated time remaining','Numatomas likęs laikas'))+' · '+(left?'≈ ':'')+formatDuration(left);
   const out=eliminationRounds(stage);
+  const bracketLabels=new Map();
+  if(stage.tree){
+    for(const match of columns.flat()){
+      bracketLabels.set(match.node,t('Match #','Rungtynės Nr. ')+(match.node+1)+' · '+courtLabel(match,stage));
+    }
+  }
   function card(m,roundNumber){
     const planned=m.sides.some(side=>!side);
     const score=m.score??m.draftScore;
@@ -595,7 +601,7 @@ function overview(){
     const sides=m.sides.map((side,j)=>{
       const ref=node?.[j===0?'a':'b'];
       const source=ref?.id!==undefined&&!node.split
-        ? (ref.side==='winner'?t('Winner of match','Rungtynių laimėtojas'):t('Loser of match','Rungtynių pralaimėtojas'))+' #'+(ref.id+1)
+        ? (ref.side==='winner'?t('Winner of ','Laimėtojai · '):t('Loser of ','Pralaimėtojai · '))+bracketLabels.get(ref.id)
         : t('Pair to be drawn','Pora paaiškės po burtų');
       const won=m.score&&m.score[j]>m.score[1-j];
       return '<div class="ov-side"><span>'+(won?'🏆 ':'')+(side?matchSide(side,out,roundNumber,stage):source)+'</span><b>'+esc(score?.[j]===''?'—':score?.[j]??'—')+'</b></div>';
@@ -603,7 +609,7 @@ function overview(){
     const editable=m.score&&!archived;
     const edit=editable?' data-edit-round="'+(roundNumber-1)+'" data-edit-match="'+columns[roundNumber-1].indexOf(m)+'"':'';
     const tag=editable?'button':'article';
-    return '<'+tag+' class="ov-card '+(m.score?'finished':planned?'planned':'scheduled')+'" '+(node?'data-node="'+m.node+'"':'')+edit+'><small>'+(node?'#'+(m.node+1)+' · ':'')+courtLabel(m,stage)+'</small><strong>'+label+'</strong>'+sides+(editable?'<small>'+t('Edit score','Taisyti rezultatą')+'</small>':'')+'</'+tag+'>';
+    return '<'+tag+' class="ov-card '+(m.score?'finished':planned?'planned':'scheduled')+'" '+(node?'data-node="'+m.node+'"':'')+edit+'><small>'+(bracketLabels.get(m.node)??courtLabel(m,stage))+'</small><strong>'+label+'</strong>'+sides+(editable?'<small>'+t('Edit score','Taisyti rezultatą')+'</small>':'')+'</'+tag+'>';
 
   }
   const current=columns.findIndex(ms=>ms.some(m=>!m.score));
