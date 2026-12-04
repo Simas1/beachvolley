@@ -763,11 +763,11 @@ function stageActions(){
   };
   const formats=playoffs.filter(f=>f!=='Lord Have Mercy'||individual(game)).map(f=>[f,nameOf(f),formatNotes[f]]);
   const seeds=[
-    ['ends',t('Highest + lowest','Pirmas + paskutinis'),t('First with last, second with second-last, and so on.','Pirmas su paskutiniu, antras su priešpaskutiniu ir t. t.')],
-    ['middle',t('Highest + middle','Pirmas + vidurinis'),t('Pair the two halves in order. With 10 players, 1 pairs with 6, 2 with 7, and so on.','Abi sąrašo pusės poruojamos iš eilės. Jei žaidėjų 10, pirmas žaidžia su šeštu, antras su septintu ir t. t.')],
-    ['adjacent',t('First + second','Pirmas + antras'),t('Pair neighbors in the standings, starting with 1 and 2, then 3 and 4.','Poros sudaromos iš gretimas vietas užėmusių žaidėjų – pirmas su antru, trečias su ketvirtu.')],
-    ['half-random',t('First half + random','Pirma pusė + atsitiktinis'),t('Each player in the top half draws a partner from the bottom half.','Kiekvienam viršutinės pusės žaidėjui atsitiktinai parenkamas porininkas iš apatinės pusės.')],
-    ['random',t('Random teams','Atsitiktinės poros'),t('Draw all partners at random.','Visos poros sudaromos atsitiktinai.')]
+    ['ends',t('Highest + lowest','Pirmas + paskutinis'),t('Pair first with last, then work inward.','Pirmas žaidžia su paskutiniu, antras su priešpaskutiniu ir t. t.'),['1 + 10','2 + 9','3 + 8','4 + 7','5 + 6']],
+    ['middle',t('Highest + middle','Pirmas + vidurinis'),t('Pair the top five with the bottom five in rank order.','Pirmi penki žaidėjai iš eilės poruojami su likusiais penkiais.'),['1 + 6','2 + 7','3 + 8','4 + 9','5 + 10']],
+    ['adjacent',t('First + second','Pirmas + antras'),t('Pair neighbors in the standings.','Poros sudaromos iš gretimas vietas užėmusių žaidėjų.'),['1 + 2','3 + 4','5 + 6','7 + 8','9 + 10']],
+    ['half-random',t('First half + random','Pirma pusė + atsitiktinis'),t('Each of the top five draws a partner from the bottom five. One possible draw follows.','Kiekvienam iš pirmų penkių žaidėjų burtai skiria porininką iš likusių penkių. Vienas galimas derinys.'),['1 + 8','2 + 10','3 + 6','4 + 9','5 + 7']],
+    ['random',t('Random teams','Atsitiktinės poros'),t('Draw partners from all ten players. One possible draw follows.','Visų dešimties žaidėjų poros sudaromos burtais. Vienas galimas derinys.'),['1 + 3','2 + 8','4 + 10','5 + 6','7 + 9']]
   ];
   function selectField(id,label,options){
     return '<div>'+fieldHeading(id,label)+'<select id="'+id+'">'+options.map(([value,name])=>'<option value="'+esc(value)+'">'+esc(name)+'</option>').join('')+'</select></div>';
@@ -779,8 +779,13 @@ function stageActions(){
   const select=$('playoff-format'),seed=$('playoff-seed'),bronze=$('playoff-bronze-field'),box=$('playoff-bronze'),start=$('start-playoffs');
   bindFieldHelp(panel,id=>{
     if(id==='playoff-bronze')return '<p>'+esc(t(...fieldNotes.bronze))+'</p>';
-    const list=id==='playoff-format'?formats:seeds;
-    return list.map(([,label,note])=>'<p><strong>'+esc(label)+'</strong><br>'+esc(note)+'</p>').join('');
+    const intro='<p>'+t('The playoff draw uses the current qualifying standings. Each playoff match starts at 0–0. You can still view the qualifying standings during the playoffs.',
+      'Atkrintamųjų dalyviai išskirstomi pagal dabartines atrankos vietas. Kiekvienos atkrintamųjų rungtynės prasideda rezultatu 0–0. Atrankos lentelę galite peržiūrėti ir per atkrintamąsias.')+'</p>';
+    if(id==='playoff-format')return intro+formats.map(([,label,note])=>'<p><strong>'+esc(label)+'</strong><br>'+esc(note)+'</p>').join('');
+    return intro+'<table class="pairing-examples"><caption>'+t('Example with 10 players. Each number is a qualifying rank.','Pavyzdys su 10 žaidėjų. Kiekvienas skaičius žymi atrankoje užimtą vietą.')+
+      '</caption><thead><tr><th scope="col">'+t('Pairing option','Porų sudarymo būdas')+'</th><th scope="col">'+t('How the five pairs are formed','Kaip sudaromos penkios poros')+'</th></tr></thead><tbody>'+
+      seeds.map(([,label,note,pairs])=>'<tr><th scope="row">'+esc(label)+'</th><td>'+esc(note)+'<br>'+pairs.map(pair=>'<span>'+pair+'</span>').join(', ')+'</td></tr>').join('')+'</tbody></table>';
+
   });
   if(!complete(game)){
     const early=document.createElement('p');

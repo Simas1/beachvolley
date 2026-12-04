@@ -59,3 +59,8 @@ button.ov-card{text-align:left;color:inherit;width:100%;font-weight:inherit}
 .playoff-settings{margin-top:1rem}
 .playoff-settings>div{margin-bottom:.75rem}
 .playoff-settings input[type=checkbox]{display:inline;width:auto;min-height:0}
+.pairing-examples{width:100%;min-width:0;table-layout:fixed}
+.pairing-examples caption{text-align:left;margin-bottom:.75rem}
+.pairing-examples th,.pairing-examples td{text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+.pairing-examples th:first-child{width:33%}
+.pairing-examples td span{white-space:nowrap}
