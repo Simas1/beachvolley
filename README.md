@@ -55,6 +55,11 @@ Run a beach volleyball tournament from your phone. Enter the players, assign cou
       <td valign="middle"><strong>Last&nbsp;One&nbsp;Standing</strong></td>
       <td>Start with lives and lose one per defeat. Partners rotate by default. Choose fixed teams to stay together until one team survives.</td>
     </tr>
+    <tr>
+      <td valign="middle"><img src="docs/modes/crown.svg" width="26" height="26" align="middle" alt=""></td>
+      <td valign="middle"><strong>King&nbsp;of&nbsp;the&nbsp;Court</strong></td>
+      <td>Two to five fixed pairs share one court. Win as challengers to take the king’s side, then win rallies there to score. Timed rounds narrow the field to a final.</td>
+    </tr>
   </tbody>
 </table>
 
@@ -73,6 +78,6 @@ For worked examples, court scheduling, score corrections and playoff timing, see
 | Run browser tests with Google Chrome and Python 3 installed | `npm ci` followed by `npm run test:browser` |
 | Preview a release build | `node scripts/build-pages.mjs` followed by `python3 -m http.server 8000 --directory dist` |
 
-GitHub’s **Tournament rules** check exercises all seven starting formats, rosters of 4–24 players, 1–6 courts, and playoff draws including first-round byes. Browser tests cover the controls organizers use. GitHub Pages publishes app changes from `main`. The app footer and offline cache share a release number derived from commits affecting the published app. Local source previews show `v-dev`.
+GitHub’s **Tournament rules** check exercises the starting formats, rosters of 4–24 players, 1–6 courts, and playoff draws including first-round byes. Browser tests cover the controls organizers use. GitHub Pages publishes app changes from `main`. The app footer and offline cache share a release number derived from commits affecting the published app. Local source previews show `v-dev`.
 
 BeachVolley independently implements tournament formats described in the KickerTool manual and adapts them for beach doubles. Full Partner Rotation uses published partner-rotation schedules, including the nine-player design credited to J. D. A. Wiseman. [KickerTool format manual](https://tournament.app/manual/kickertool/modes/) · [Bill Butler’s schedule designs](https://www.durangobill.com/BridgeCyclicSolutions.html)

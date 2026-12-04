@@ -18,6 +18,11 @@ const bracketPlaces = [
 ];
 
 const calculations = {
+  'King of the Court':[fixed,
+    [modes['King of the Court'].summary.en,modes['King of the Court'].summary.lt],
+    [modes['King of the Court'].details.en,modes['King of the Court'].details.lt],
+    ['After each timed qualifying round the lowest pair drops out. The survivors start in ranking order with zero points. With two or three pairs you start directly in the final. The first pair to reach the final target wins, or the leader wins when time expires. Ties go to the longest scoring streak in that round, then to the pair earlier in that round’s starting order.',
+     'Po kiekvieno atrankos rato iškrinta paskutinė pora. Likusios poros kitą ratą pradeda pagal užimtas vietas, nuo nulio taškų. Jei yra dvi arba trys poros, iškart žaidžiamas finalas. Laimi pirmoji finalo taškų ribą pasiekusi pora arba daugiausia taškų surinkusi pora pasibaigus laikui. Esant lygiosioms, lemia ilgiausia to rato iš eilės pelnytų taškų serija, paskui – ankstesnė vieta rato pradžios eilėje.']],
   'Monster-DYP': [
     ['With an unchanged roster, 6 players in 9 rounds play 6 matches each with all 5 partners. For 8 players choose 7 rounds (7 matches, 7 partners), for 10 choose 15 (12 matches, 9 partners), and for 12 choose 11 (11 matches, 11 partners). Extra courts let matches run together.',
      'Jei dalyviai nesikeičia, 6 žaidėjai per 9 ratus sužaidžia po 6 rungtynes su visais 5 porininkais. 8 žaidėjams rinkitės 7 ratus (po 7 rungtynes ir 7 porininkus), 10 žaidėjų – 15 ratų (12 ir 9), o 12 žaidėjų – 11 ratų (11 ir 11). Keliose aikštelėse rungtynės gali vykti vienu metu.'],
@@ -56,6 +61,7 @@ const openSchedule = [
 ];
 export function courtTiming(format,lang){
   const rules={
+    'King of the Court':['Start the clock when play begins. When time runs out, record the rally already in play or finish the round immediately if no rally is underway.','Paleiskite laikmatį pradėję žaisti. Pasibaigus laikui įrašykite tuo metu žaidžiamo kamuolio rezultatą. Jei kamuolys nežaidžiamas, iškart užbaikite ratą.'],
     Whist:openSchedule,
     'Monster-DYP':['All rounds are drawn in advance. On a free court, Start now opens the earliest planned match with four available players. Starting early keeps the drawn partners and opponents. Changing the roster redraws rounds that have not started.',
       'Visų ratų poros ir varžovai nustatomi iš anksto. Kai aikštelė laisva, „Pradėti dabar“ atveria pirmas suplanuotas rungtynes, kurių visi keturi žaidėjai laisvi. Pradėjus anksčiau porininkai ir varžovai nesikeičia. Pasikeitus dalyviams iš naujo sudaromi dar nepradėti ratai.'],

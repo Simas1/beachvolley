@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {create,formats,rotating,saveScore,standings,advance,complete,startPlayoff,checkIn,tournamentWaves} from '../docs/engine.mjs';
+import {create,matchFormats as formats,rotating,saveScore,standings,advance,complete,startPlayoff,checkIn,tournamentWaves} from '../docs/engine.mjs';
 import {whistSizes,whist} from '../docs/whist.mjs';
 const setup=(format,n,extra={})=>create({format,names:Array.from({length:(!rotating(format)&&!extra.pairPlayers)||extra.fixed?2*n:n},(_,i)=>'Entry '+i),courts:2,rounds:5,target:21,title:'Test',shuffle:false,...extra});
 function finish(g){

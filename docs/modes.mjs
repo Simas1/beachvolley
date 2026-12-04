@@ -4,10 +4,16 @@ const fixedParticipation = {en: "The roster is fixed once play starts. Players c
 export const formatGroups = [
   {en:'Rotating partners', lt:'Kintančios poros', formats:['Monster-DYP','Whist']},
   {en:'Fixed-team league', lt:'Pastovių porų lyga', formats:['Round Robin','Swiss System']},
-  {en:'Knockout & survival', lt:'Atkrintamosios ir išlikimas', formats:['Elimination','Double Elimination','Last One Standing']}
+  {en:'Knockout & survival', lt:'Atkrintamosios ir išlikimas', formats:['Elimination','Double Elimination','Last One Standing','King of the Court']}
 ];
 
 export const modes = {
+  'King of the Court': {
+    icon:'crown', name:{en:'King of the Court',lt:'Aikštelės karalius'},
+    summary:{en:'Keep your partner. Win a rally as challengers to take the king’s side, where each rally you win earns a point.',lt:'Žaiskite su tuo pačiu porininku. Laimėję kamuolio žaidimą kaip varžovai, pereisite į karalių pusę. Ten kiekvienas laimėtas kamuolys vertas taško.'},
+    details:{en:'Two to five pairs share one court. Challengers serve. The losing pair goes to the back of the queue, and the next challengers step on.',lt:'Vienoje aikštelėje žaidžia nuo dviejų iki penkių porų. Padavimą atlieka varžovai. Kamuolį pralaimėjusi pora stoja į eilės galą, o į aikštelę ateina kita pora.'},
+    participation:fixedParticipation
+  },
   'Swiss System': {
     icon: 'swiss', name: {en:'Swiss System', lt:'Šveicariškoji sistema'},
     summary: {en: "Each round, face a new team with a similar tournament record when possible.", lt: "Kiekvieną ratą susitikite su nauja komanda, jei įmanoma, pasiekusia panašių rezultatų."},
