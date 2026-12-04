@@ -18,13 +18,43 @@ const t=(en,lt)=>lang==='lt'?lt:en;
 const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const modeKey=format=>format==='Rounds'?'Round Robin':format;
 const nameOf=format=>modes[modeKey(format)]?.name[lang] || format;
+const playoffTiming={
+  'Monster-DYP':[
+    'You can start early once every match in every started round has a saved score. You can skip rounds that have yet to start.',
+    'Atkrintamąsias galite pradėti anksčiau, kai įrašyti visų rungtynių rezultatai visuose pradėtuose ratuose. Dar nepradėtus ratus galite praleisti.'],
+  Whist:[
+    'Finish the full partner rotation and save every score before starting playoffs.',
+    'Prieš pradėdami atkrintamąsias sužaiskite visus porininkų rotacijos ratus ir įrašykite visus rezultatus.'],
+  'Round Robin':[
+    'With “Play every team”, finish all group matches first. With “Choose number of rounds”, you can switch to playoffs after any completed round, before starting the next.',
+    'Pasirinkę „Žaisti su visomis komandomis“, pirmiausia sužaiskite visas grupių rungtynes. Pasirinkę „Pasirinkti ratų skaičių“, atkrintamąsias galite pradėti po bet kurio užbaigto rato, kol dar nepradėjote kito.'],
+  'Swiss System':[
+    'You can switch to playoffs after any completed round. Save all scores in that round before starting the next.',
+    'Atkrintamąsias galite pradėti po bet kurio užbaigto rato. Įrašykite visus to rato rezultatus ir pasirinkite atkrintamąsias prieš pradėdami kitą ratą.']
+};
+function playoffGuide(format){
+  let text;
+  if(playoffTiming[format]){
+    const singles=format==='Monster-DYP'||format==='Whist';
+    const choices=playoffs.filter(f=>singles||f!=='Lord Have Mercy').map(nameOf);
+    text=t(...playoffTiming[format])+' '+t('Choose from ','Galimi formatai – ')+new Intl.ListFormat(lang,{type:'disjunction'}).format(choices)+'.';
+    if(singles)text+=' '+t('To form pairs, you need an even number of eligible players, at least four.',
+      'Poroms sudaryti reikia lyginio galinčių žaisti žaidėjų skaičiaus – bent keturių.');
+  }else{
+    text=format==='Last One Standing'?t('There is no playoff stage. Remaining lives decide first place, with standings tiebreakers if needed.',
+      'Papildomų atkrintamųjų nėra. Pirmąją vietą lemia likusios gyvybės, o jei jų po lygiai – papildomi lentelės rodikliai.'):
+      t('This format is already a playoff. Its results decide the final places and the tournament ends here.',
+        'Šis formatas jau yra atkrintamosios. Jų rezultatai lemia galutines vietas, ir turnyras baigiasi.');
+  }
+  return '<p><b>'+t('Playoff options','Atkrintamųjų galimybės')+'</b><br>'+esc(text)+'</p>';
+}
 function modeChoice(format){
   const mode=modes[format],selected=modeKey(draft.format)===format;
   return '<button type="button" class="format" data-format="'+format+'" aria-pressed="'+selected+'"><img class="mode-icon" src="./modes/'+mode.icon+'.png" alt=""><span>'+nameOf(format)+'</span></button>'+
     (selected?'<div class="mode-description"><strong>'+esc(mode.summary[lang])+'</strong><details><summary>'+
       t('How it works','Kaip žaidžiama')+'</summary><p>'+esc(mode.details[lang])+'</p><p>'+esc(courtTiming(format,lang))+'</p><p><b>'+
       t('Can players join, take a break, or leave?','Ar žaidėjai gali prisijungti, padaryti pertrauką ar pasitraukti?')+
-      '</b><br>'+esc(mode.participation[lang])+'</p></details></div>':'');
+      '</b><br>'+esc(mode.participation[lang])+'</p>'+playoffGuide(format)+'</details></div>':'');
 }
 const individual=g=>(rotating(g.format)&&!g.fixed)||g.solo||g.pairPlayers;
 const doublesDraw=g=>(rotating(g.format)&&!g.fixed)||g.pairPlayers;
@@ -789,7 +819,8 @@ function stageActions(){
   panel.className='panel playoff-settings';
   actions.after(panel);
   const title=t('Optional playoffs','Papildomos atkrintamosios');
-  const explanation=t('You can play all scheduled rounds and award first place from the standings. To finish sooner, you can start playoffs early once the current matches are complete. The current standings seed the playoffs, and the playoff results decide the title.',
+  const explanation=['Whist','Round Robin'].includes(game.format)?t('You can award first place from the final standings or use those standings to seed a playoff for the title.',
+    'Pirmąją vietą galite skirti pagal galutinę lentelę arba pagal ją išskirstyti dalyvius atkrintamosioms dėl titulo.'):t('You can play all scheduled rounds and award first place from the standings. To finish sooner, you can start playoffs early once the current matches are complete. The current standings seed the playoffs, and the playoff results decide the title.',
     'Galite sužaisti visus suplanuotus ratus ir skirti pirmąją vietą pagal rezultatų lentelę. Jei norite turnyrą užbaigti anksčiau, pasibaigus einamosioms rungtynėms galite pradėti atkrintamąsias. Dalyviai išskirstomi pagal dabartinę lentelę, o nugalėtoją lemia atkrintamųjų rezultatai.');
   panel.innerHTML='<h2>'+title+'</h2><p>'+explanation+'</p>';
   const eligible=standings(game).filter(row=>!game.members?.[row.id]?.status).length;
@@ -898,7 +929,7 @@ function openManual(){
   modal('<div class="manual"><h2 id="manual-title">'+title+'</h2><label>'+t('Tournament format','Turnyro formatas')+'<select id="manual-format">'+options+'</select></label><div id="manual-rules"></div><details><summary>'+t('Scores, rounds and courts','Rezultatai, ratai ir aikštelės')+'</summary><p>'+scoring+'</p><p>'+timing+'</p></details><details><summary>'+t('Session and offline use','Sesija ir naudojimas be interneto')+'</summary><p>'+t('Keep this tab open during play. Scores survive a refresh. End session clears the tournament. Export a snapshot to share a copy of the results.','Žaisdami laikykite kortelę atvertą. Atnaujinus puslapį rezultatai išlieka. Užbaigus sesiją turnyras išvalomas. Rezultatais galite dalytis eksportavę suvestinę.')+'</p><p>'+t('On iPhone, use Safari → Share → Add to Home Screen. On Android, choose Install app in the browser menu. Open once online and wait for “Available offline”.','„iPhone“: „Safari“ → Dalytis → Į pradžios ekraną. „Android“ naršyklės meniu pasirinkite diegimą. Pirmą kartą prisijunkite prie interneto ir palaukite užrašo „Veikia be interneto“.')+'</p></details></div>');
   const picker=$('manual-format');
   const update=()=>{
-    $('manual-rules').innerHTML=formatInstructions(picker.value,lang).map(line=>'<p>'+esc(line)+'</p>').join('');
+    $('manual-rules').innerHTML=formatInstructions(picker.value,lang).map(line=>'<p>'+esc(line)+'</p>').join('')+playoffGuide(picker.value);
   };
   picker.onchange=update;update();
   $('dialog').setAttribute('aria-labelledby','manual-title');
