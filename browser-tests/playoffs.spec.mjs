@@ -26,6 +26,9 @@ async function setup(page, scenario, lang = 'en', players = 8) {
 
   await page.locator('#help').click();
   await expect(page.locator('#manual-format')).toHaveValue(scenario.format);
+  const rotationLabels = page.locator('#manual-format optgroup').first().locator('option');
+  await expect(rotationLabels).toHaveText(lang === 'en'
+    ? ['Partner Shuffle', 'Full Partner Rotation'] : ['Porų burtai', 'Visa porininkų rotacija']);
   const guide = await page.locator('#manual-rules p').last().innerText();
   await page.locator('.close').click();
   await page.locator('#setup .primary').click();
