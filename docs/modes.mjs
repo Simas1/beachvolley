@@ -31,9 +31,9 @@ export const modes = {
   Whist: {
     icon: 'whist',
     en: ['Over the full schedule, you play alongside every other player once and against each of them twice.',
-      'From 4 to 97 players, the roster size must be a multiple of four or one more: 4, 5, 8, 9, …, 96, 97. The only larger size supported is 101.'],
+      'The full schedule is ready before the first serve. Each player earns an individual ranking from their pair’s results.'],
     lt: ['Per visą turnyrą su kiekvienu kitu žaidėju vieną kartą žaisite poroje, o du kartus – vienas prieš kitą.',
-      'Kai dalyvių yra nuo 4 iki 97, jų skaičius turi būti keturių kartotinis arba vienetu didesnis: 4, 5, 8, 9, …, 96, 97. Iš didesnių grupių tinka tik 101 žaidėjo grupė.']
+      'Visas tvarkaraštis sudaromas dar prieš pirmą padavimą. Pagal poros rezultatus kiekvienam žaidėjui skaičiuojama individuali vieta lentelėje.']
   },
   Elimination: {
     icon: 'elimination',
