@@ -349,9 +349,10 @@ function rule(){
   return t('Two points per win. Ties use set difference, then rally difference.','Už pergalę – du taškai. Toliau lyginami setų ir taškų skirtumai.');
 }
 function showScoreValidity(form){
-  const button=form.querySelector('button');
+  const button=form.querySelector('button[type=submit]');
   const inputs=Array.from(form.querySelectorAll('input'));
   const scores=inputs.map(input=>input.valueAsNumber);
+  form.querySelectorAll('[data-step="-1"]').forEach((minus,i)=>{minus.disabled=!(scores[i]>0);});
   let message='';
   let inPlay=false;
   const filled=inputs.every(input=>input.value!=='');
@@ -380,11 +381,21 @@ function scoreRule() {
   return t('Play to '+game.target+'. Finish as soon as one side reaches the target and leads by at least 2.',
     'Žaiskite iki '+game.target+' taškų. Setas baigiasi vos komandai pasiekus šią ribą ir pirmaujant bent 2 taškais.');
 }
+function scoreRow(side,value,id,editable,out){
+  const name=esc(sideName(side));
+  const step=(delta,symbol,action)=>'<button type="button" class="score-step" data-step="'+delta+'" aria-label="'+action+' · '+name+'">'+symbol+'</button>';
+  const minus=editable?step(-1,'−',t('Subtract one point','Atimti vieną tašką')):'';
+  const plus=editable?step(1,'+',t('Add one point','Pridėti vieną tašką')):'';
+  return '<div class="score-row"><label for="'+id+'">'+matchSide(side,out,round+1)+
+    ' <span class="winner-icon" role="img" aria-label="'+t('Winner','Laimėtojas')+'" hidden>🏆</span></label>'+
+    '<div class="score-controls">'+minus+'<input id="'+id+'" type="number" aria-label="'+name+'" min="0" inputmode="numeric" required '+
+    (editable?'':'readonly')+' value="'+value+'">'+plus+'</div></div>';
+}
 function matches(){
   const r=game.rounds[round], current=fixedSchedule(game)||round===game.rounds.length-1, done=r.matches.every(m=>m.score);
   const alert=scoreRule();
   const out=eliminationRounds();
-  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label><span>'+matchSide(side,out,round+1)+' <span class="winner-icon" role="img" aria-label="'+t('Winner','Laimėtojas')+'" hidden>🏆</span></span><input type="number" aria-label="'+esc(sideName(side))+'" min="0" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??0)+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="score-feedback" role="status"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
+  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>scoreRow(side,m.score?.[j]??0,'score-'+i+'-'+j,current,out)).join('')+(current?'<button type="submit">'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="score-feedback" role="status"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
 }
 // Earlier releases allowed single-name entries to mean either teams or singles.
 function needsDoublesSetup(g){
@@ -473,6 +484,12 @@ function dashboard(){
   app.querySelectorAll('[data-score]').forEach(form=>{
     showScoreValidity(form);
     form.oninput=()=>showScoreValidity(form);
+    form.querySelectorAll('[data-step]').forEach(step=>step.onclick=()=>{
+      const input=step.parentElement.querySelector('input');
+      if(step.dataset.step==='1')input.stepUp();
+      else input.stepDown();
+      showScoreValidity(form);
+    });
   });
   app.querySelectorAll('[data-score]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{saveScore(game,Number(f.dataset.score),Array.from(f.querySelectorAll('input'),x=>x.valueAsNumber),round);if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score)){advance(game);round=game.rounds.length-1;}persist();dashboard();}catch{const feedback=f.querySelector('.score-feedback');feedback.classList.add('error');feedback.textContent=scoreRule();}});
   if($('next'))$('next').onclick=()=>{try{if(game.nextDraw)game.rounds.push(game.nextDraw);else advance(game);round=game.rounds.length-1;persist();dashboard();}catch{modal('<p>'+t('At least four active players are needed.','Reikia bent keturių aktyvių žaidėjų.')+'</p>');}};
