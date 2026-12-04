@@ -251,6 +251,7 @@ function ranking(){
   return rankingTable();
 }
 function rankingTable(ids){
+  const trophy=complete(game)?' <span role="img" aria-label="'+t('First place','Pirmoji vieta')+'">🏆</span>':'';
   const columns=[['played',t('Played','Žaista')],['wins',t('Wins','Perg.')],['points',t('Pts','Tšk.')]];
   if(game.format==='Monster-DYP')columns.unshift(['fair','ØP*'],['oppAverage','ØBH']);
   if(game.format==='Swiss System')columns.push(['bh','BH₁'],['bh2','BH₂']);
@@ -258,7 +259,7 @@ function rankingTable(ids){
   columns.push(['diff','+/−']);
   return '<h2>'+t('Standings','Lentelė')+'</h2><p>'+rule()+'</p><div class="board"><table><thead><tr>'+
     ['#',t('Entry','Dalyvis'),...columns.map(c=>c[1])].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
-    ranked(ids).map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(game.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
+    ranked(ids).map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(place===1?trophy:'')+(game.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
       (['fair','oppAverage'].includes(key)?r[key].toFixed(2)+(key==='fair'&&r.corrected?'*':''):r[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function ranked(ids){
