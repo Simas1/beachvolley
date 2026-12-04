@@ -267,7 +267,7 @@ function updateCourtPreview(clampRounds=true,drawRequested=false) {
   const entry = players ? t(resting === 1 ? 'player' : 'players', noun(resting,'žaidėjas','žaidėjai','žaidėjų'))
     : t(resting === 1 ? 'team' : 'teams', noun(resting,'komanda','komandos','komandų'));
   preview.hidden = false;
-  preview.textContent = groupLabel({wave:1},session.rounds[0].matches) + courtText + ' · ' +
+  preview.textContent = courtText + ' · ' +
     t(resting + ' ' + entry + ' resting', 'Ilsisi: ' + resting + ' ' + entry);
   const details = [];
   let offerDraw=false;
