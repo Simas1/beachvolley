@@ -250,16 +250,44 @@ function ranking(){
   if(game.groups)return '<h2>'+t('Group standings','Grupių lentelės')+'</h2>'+game.groups.map((ids,i)=>'<h3>'+t('Group','Grupė')+' '+(i+1)+'</h3>'+rankingTable(ids)).join('');
   return rankingTable();
 }
+function survivalFinish(rows){
+  const first=rows[0].r;
+  if(game.fixed)return t(first.name+' won as the only pair with lives left.',first.name+' laimėjo, nes tik ši pora dar turėjo gyvybių.');
+  const survivors=rows.filter(({r})=>r.lives>0).length;
+  const end=t('Only '+survivors+' players had lives left. Another doubles match needs four.',
+    'Gyvybių dar turėjo tik '+survivors+' žaidėjai. Kitoms dvejetų rungtynėms reikia keturių.');
+  const winners=rows.filter(row=>row.place===1);
+  if(winners.length>1){
+    const names=new Intl.ListFormat(lang).format(winners.map(({r})=>r.name));
+    return end+' '+t(names+' share first place because their remaining lives and all tiebreakers are equal.',
+      names+' dalijasi pirmąja vieta, nes sutapo ir likusios gyvybės, ir visi papildomi rodikliai.');
+  }
+  const next=rows[1].r;
+  const key=first.keys.findIndex((value,i)=>value!==next.keys[i]);
+  if(key===0)return end+' '+t(first.name+' won with the most lives left ('+first.lives+').',
+    first.name+' laimėjo, nes turėjo daugiausia gyvybių ('+first.lives+').');
+  const reasons=[
+    '',
+    t('last round played','paskutinis žaistas ratas'),
+    t('wins minus losses','pergalių ir pralaimėjimų skirtumas'),
+    t('rally point difference','pelnytų ir praleistų taškų skirtumas')
+  ];
+  return end+' '+t(first.name+' and '+next.name+' tied on lives. '+first.name+' won on the tiebreaker for '+reasons[key]+' ('+first.keys[key]+' vs '+next.keys[key]+').',
+    first.name+' ir '+next.name+' turėjo po lygiai gyvybių. Pirmąją vietą nulėmė '+reasons[key]+' ('+first.keys[key]+' ir '+next.keys[key]+').');
+}
 function rankingTable(ids){
-  const trophy=complete(game)?' <span role="img" aria-label="'+t('First place','Pirmoji vieta')+'">🏆</span>':'';
+  const finished=complete(game);
+  const rows=ranked(ids);
+  const explanation=finished && game.format==='Last One Standing'?survivalFinish(rows):rule();
+  const trophy=finished?' <span role="img" aria-label="'+t('First place','Pirmoji vieta')+'">🏆</span>':'';
   const columns=[['played',t('Played','Žaista')],['wins',t('Wins','Perg.')],['points',t('Pts','Tšk.')]];
   if(game.format==='Monster-DYP')columns.unshift(['fair','ØP*'],['oppAverage','ØBH']);
   if(game.format==='Swiss System')columns.push(['bh','BH₁'],['bh2','BH₂']);
   if(game.format==='Last One Standing')columns.unshift(['lives',t('Lives','Gyvybės')]);
   columns.push(['diff','+/−']);
-  return '<h2>'+t('Standings','Lentelė')+'</h2><p>'+rule()+'</p><div class="board"><table><thead><tr>'+
+  return '<h2>'+t('Standings','Lentelė')+'</h2><p>'+esc(explanation)+'</p><div class="board"><table><thead><tr>'+
     ['#',t('Entry','Dalyvis'),...columns.map(c=>c[1])].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
-    ranked(ids).map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(place===1?trophy:'')+(game.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
+    rows.map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(place===1?trophy:'')+(game.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
       (['fair','oppAverage'].includes(key)?r[key].toFixed(2)+(key==='fair'&&r.corrected?'*':''):r[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function ranked(ids){
