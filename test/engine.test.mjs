@@ -229,3 +229,45 @@ test('Early start follows released court and player assignments', async()=>{
   next.draftScore=['0','0'];
   assert.equal(nextOnCourt(game,0,0),null);
 });
+
+test('Partner Shuffle plays the published draw on free courts without double bookings',async()=>{
+  const {planShuffle,readyShuffleMatch,startShuffleMatch}=await import('../docs/engine.mjs');
+  const g=setup('Monster-DYP',10,{rounds:15});
+  planShuffle(g);
+  const draw=()=>g.rounds.map(r=>r.matches.map(m=>m.sides));
+  const original=structuredClone(draw());
+  assert.equal(g.rounds.length,15);
+  assert.equal(readyShuffleMatch(g,1),null);
+  for(let n=0;n<30;n++){
+    const live=g.rounds.flatMap((r,round)=>r.matches.map((match,index)=>({round,index,match})))
+      .filter(({match})=>match.onCourt&&!match.score);
+    assert.ok(live.length>0);
+    const busy=live.flatMap(({match})=>match.sides.flat());
+    assert.equal(new Set(busy).size,busy.length);
+    assert.equal(new Set(live.map(({match})=>match.onCourt)).size,live.length);
+    const {round,index,match}=live[0];
+    saveScore(g,index,[21,5],round);
+    for(let court=1;court<=2;court++){
+      const slot=readyShuffleMatch(g,court);
+      if(slot){
+        assert.ok(startShuffleMatch(g,slot));
+        assert.equal(startShuffleMatch(g,slot),false);
+      }
+    }
+    planShuffle(g);
+  }
+  assert.deepEqual(draw(),original);
+  assert.ok(complete(g));
+  assert.ok(standings(g).every(row=>row.played===12));
+});
+
+test('Partner Shuffle roster changes preserve started rounds and rebuild unopened draws',async()=>{
+  const {planShuffle}=await import('../docs/engine.mjs');
+  const g=setup('Monster-DYP',10,{rounds:15});
+  planShuffle(g);
+  const first=g.rounds[0];
+  g.members={0:{status:'paused'}};
+  planShuffle(g,true);
+  assert.equal(g.rounds[0],first);
+  assert.ok(g.rounds.slice(1).every(r=>r.matches.every(m=>!m.sides.flat().includes(0))));
+});

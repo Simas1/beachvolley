@@ -150,6 +150,9 @@ function alivePairs(g,rows){
 export function advance(g){
   if(!g.version)return legacy.advance(g);
   if((!['Round Robin','Whist'].includes(g.format)&&g.rounds.at(-1)?.matches.some(m=>!m.score))||(g.limit&&g.rounds.length>=g.limit)||complete(g))throw Error('round');
+  appendRound(g);
+}
+function appendRound(g){
   const r=g.rounds.length;
   let rows=['Round Robin','Whist'].includes(g.format)?g.order.map(id=>({id})):standings(g),sides,assigned;
   if(g.tree)assigned=bracketDraw(g,r+1);
@@ -171,6 +174,60 @@ export function advance(g){
   const rest=g.tree?[]:rows.filter(x=>!used.has(x.id)&&(!scheduled||scheduled.has(x.id))).map(x=>x.id);
   g.rounds.push({rest,matches});
 }
+const engaged=m=>Boolean(m.score||m.draftScore||m.onCourt);
+export const shuffleScheduled=g=>g?.format==='Monster-DYP'&&g.shuffleScheduled===true;
+
+// Retain drawn matches on reload. Only an explicit roster change redraws
+// unopened rounds. Rounds already in play keep their assigned participants.
+export function planShuffle(g,rosterChanged=false){
+  if(g?.format!=='Monster-DYP'||!g.version)return;
+  if(!g.shuffleScheduled){
+    const current=g.rounds.at(-1);
+    const first=current.matches.find(m=>!m.score)?.wave;
+    for(const m of current.matches){
+      if(m.score||m.draftScore||m.wave===first)m.onCourt=m.court;
+    }
+    if(g.nextDraw)g.rounds.push(g.nextDraw);
+    delete g.nextDraw;
+    g.shuffleScheduled=true;
+  }
+  if(g.rounds.length>=g.limit&&!rosterChanged)return;
+  const before=g.rounds.slice();
+  const active=g.order.filter(id=>!g.members?.[id]?.status).length;
+  g.rounds=[];
+  for(let i=0;i<g.limit;i++){
+    const existing=before[i];
+    if(existing&&(!rosterChanged||existing.matches.some(engaged))){
+      if(rosterChanged){
+        existing.matches=existing.matches.filter(match=>{
+          if(engaged(match)||match.sides.flat().every(id=>!g.members?.[id]?.status))return true;
+          existing.rest.push(...match.sides.flat());
+          return false;
+        });
+      }
+      g.rounds.push(existing);
+    }else if(active>=4){
+      appendRound(g);
+    }else if(before.slice(i+1).some(r=>r.matches.some(engaged))){
+      g.rounds.push({rest:[],matches:[]});
+    }else break;
+  }
+}
+export function readyShuffleMatch(g,court){
+  if(!shuffleScheduled(g)||court<1||court>g.courts)return null;
+  const slots=g.rounds.flatMap((r,round)=>r.matches.map((match,index)=>({round,index,match,court})));
+  const active=slots.filter(({match})=>!match.score&&match.onCourt);
+  if(active.some(({match})=>match.onCourt===court))return null;
+  const busy=new Set(active.flatMap(({match})=>match.sides.flat()));
+  return slots.find(({match})=>!engaged(match)&&match.sides.flat().every(id=>!busy.has(id)))||null;
+}
+export function startShuffleMatch(g,slot){
+  const next=readyShuffleMatch(g,slot.court);
+  if(!next||next.match!==slot.match)return false;
+  next.match.onCourt=slot.court;
+  next.match.draftScore=['0','0'];
+  return true;
+}
 // Follow the released schedule on this court. Earlier unfinished matches
 // reserve their players, as do matches explicitly started out of order.
 export function nextOnCourt(game,finishedRound,finishedIndex){
@@ -189,7 +246,8 @@ export function nextOnCourt(game,finishedRound,finishedIndex){
   return blocked?null:next;
 }
 export function saveScore(g,index,score,round=g.rounds.length-1){
-  if(round!==g.rounds.length-1&&!['Round Robin','Whist'].includes(g.format))throw Error('round');
+  if(shuffleScheduled(g)&&!g.rounds[round].matches[index].onCourt&&!g.rounds[round].matches[index].score)throw Error('court');
+  if(round!==g.rounds.length-1&&!shuffleScheduled(g)&&!['Round Robin','Whist'].includes(g.format))throw Error('round');
   legacy.saveScore({...g,rounds:[g.rounds[round]]},index,score);
   if(g.format==='Monster-DYP'&&g.members){
     for(const row of standings(g)){
@@ -260,11 +318,13 @@ export function checkIn(g,name,partner=''){
        roster.has(name.toLowerCase())||roster.has(partner.toLowerCase())||g.teamRoster.length>=32)throw Error('pairs');
   }
   if((g.format!=='Monster-DYP'&&!swissOpen)||!name||name.length>48||g.names.length>=64||g.names.some(n=>n.toLowerCase()===name.toLowerCase()))throw Error('name');
+  const openRound=shuffleScheduled(g)?g.rounds.findIndex(r=>r.matches.some(m=>!m.score)):-1;
+  const currentRound=openRound<0?g.rounds.length-1:openRound;
   const id=g.names.length;
-  (g.members??={})[id]={joined:g.rounds.length};
+  (g.members??={})[id]={joined:currentRound+1};
   if(swissOpen&&g.teamRoster){g.teamRoster.push([name,partner]);name+=' / '+partner;}
   g.names.push(name);g.order.push(id);
-  const round=g.rounds.at(-1);round.rest.push(id);
+  const round=g.rounds[currentRound];round.rest.push(id);
   const waiting=round.rest.filter(id=>!g.members[id]?.status);
   if(swissOpen){
     if(waiting.length>=2){

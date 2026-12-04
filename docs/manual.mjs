@@ -53,6 +53,8 @@ const openSchedule = [
 export function courtTiming(format,lang){
   const rules={
     Whist:openSchedule,
+    'Monster-DYP':['All rounds are drawn in advance. On a free court, Start now opens the earliest planned match with four available players. Starting early keeps the drawn partners and opponents. Changing the roster redraws rounds that have not started.',
+      'Visų ratų poros ir varžovai nustatomi iš anksto. Kai aikštelė laisva, „Pradėti dabar“ atveria pirmas suplanuotas rungtynes, kurių visi keturi žaidėjai laisvi. Pradėjus anksčiau porininkai ir varžovai nesikeičia. Pasikeitus dalyviams iš naujo sudaromi dar nepradėti ratai.'],
     'Round Robin':['With “Play every team”, a later match can start as soon as its four players and a court are free. With “Choose number of rounds”, save every score in the current round before opening the next.',
       'Pasirinkus „Žaisti su visomis komandomis“, vėlesnes rungtynes galima pradėti, kai laisvi visi keturi žaidėjai ir aikštelė. Pasirinkus ratų skaičių, kitą ratą galima atverti įrašius visus dabartinio rato rezultatus.'],
     'Last One Standing':['Save every score in the round. After the last score, the app checks who still has lives and opens the next round automatically if enough players remain.',

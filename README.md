@@ -6,7 +6,7 @@ An offline, mobile-first volleyball tournament manager. The format catalogue fol
 
 | Starting format | Draw and ranking |
 | --- | --- |
-| Partner Shuffle (Monster-DYP) | Random doubles. Later draws prioritize rest distribution and fresh partnerships, followed by opponent variety and team balance. Rank by adjusted average match points, opponent average, set difference and rally difference. Late arrivals can fill a match with resting players. Pause, resume or withdraw players from future draws. |
+| Partner Shuffle (Monster-DYP) | Rotating doubles with rounds drawn in advance. A free court can start the earliest scheduled match with four available players, keeping its partners and opponents. Rank by adjusted average match points, opponent average, set difference and rally difference. Late arrivals can fill a match with resting players. Pause, resume or withdraw players from future draws. |
 | Swiss System | Monrad or Dutch pairings, no rematches, optional scored byes. Standings use match points and two levels of Buchholz. The stage closes when no legal complete round remains. |
 | Round Robin | Play every team for a full group schedule with scores in any order, or choose the number of rounds and play one round at a time. |
 | Full Partner Rotation (Whist) | Every pair plays together exactly once and on opposing sides twice. Supported fields are 4n and 4n+1 up to 97, plus 101. The fixed schedules use mathematical starters from [Bill Butler](https://www.durangobill.com/BridgeCyclicSolutions.html), including the nine-player design attributed there to J. D. A. Wiseman. |
