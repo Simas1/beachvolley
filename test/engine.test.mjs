@@ -209,3 +209,23 @@ test('Suggested Monster-DYP cycles give everyone equal play, equal rest and ever
     }
   }
 });
+
+test('Early start follows released court and player assignments', async()=>{
+  const {nextOnCourt}=await import('../docs/engine.mjs');
+  const match=(court,wave,sides)=>({court,wave,sides});
+  const done=match(1,1,[[0],[1]]), busy=match(2,1,[[2],[3]]);
+  const next=match(1,1,[[0],[4]]);
+  const game={rounds:[{matches:[done,busy]},{matches:[next]}]};
+  done.score=[21,16];
+  assert.equal(nextOnCourt(game,0,0).match,next);
+  next.sides=[[1],[2]];
+  assert.equal(nextOnCourt(game,0,0),null);
+  game.rounds.pop();
+  assert.equal(nextOnCourt(game,0,0),null);
+  next.wave=2;
+  next.sides=[[4],[5]];
+  game.rounds[0].matches.push(next);
+  assert.equal(nextOnCourt(game,0,0).match,next);
+  next.draftScore=['0','0'];
+  assert.equal(nextOnCourt(game,0,0),null);
+});

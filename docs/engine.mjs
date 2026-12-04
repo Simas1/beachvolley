@@ -171,6 +171,23 @@ export function advance(g){
   const rest=g.tree?[]:rows.filter(x=>!used.has(x.id)&&(!scheduled||scheduled.has(x.id))).map(x=>x.id);
   g.rounds.push({rest,matches});
 }
+// Follow the released schedule on this court. Earlier unfinished matches
+// reserve their players, as do matches explicitly started out of order.
+export function nextOnCourt(game,finishedRound,finishedIndex){
+  const finished=game.rounds[finishedRound].matches[finishedIndex];
+  if(!finished.score)return null;
+  const slots=game.rounds.flatMap((r,round)=>r.matches.map((match,index)=>({round,index,match})));
+  const pending=slots.filter(slot=>!slot.match.score);
+  const next=pending.find(({match})=>match.court===finished.court);
+  if(!next||next.round<finishedRound||
+    (next.round===finishedRound&&next.match.wave<=finished.wave))return null;
+  if(pending.some(({match})=>match.court===finished.court&&match.draftScore))return null;
+  const players=new Set(next.match.sides.flat());
+  const blocked=pending.some(({round,match})=>match!==next.match&&
+    (match.draftScore||round<next.round||(round===next.round&&match.wave<next.match.wave))&&
+    match.sides.flat().some(id=>players.has(id)));
+  return blocked?null:next;
+}
 export function saveScore(g,index,score,round=g.rounds.length-1){
   if(round!==g.rounds.length-1&&!['Round Robin','Whist'].includes(g.format))throw Error('round');
   legacy.saveScore({...g,rounds:[g.rounds[round]]},index,score);

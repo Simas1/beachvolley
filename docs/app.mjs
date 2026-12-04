@@ -2,7 +2,7 @@ import {whistSizes} from './whist.mjs';
 import {manualFormats,formatInstructions,courtTiming} from './manual.mjs';
 import {overviewRounds, prepareNextRound} from './overview.mjs';
 import {modes,formatGroups} from './modes.mjs';
-import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
+import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,nextOnCourt,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
 const app = $('app'), key='beachvolley.session.v1';
 let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21,minutes:15,extraMinutes:0,lives:3,shuffle:true,dutch:false,fixed:false,groups:1,solo:false,byeRating:false,bronze:false};
@@ -511,10 +511,60 @@ function dashboard(){
       updateDraft();
     });
   });
-  app.querySelectorAll('[data-score]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{saveScore(game,Number(f.dataset.score),Array.from(f.querySelectorAll('input'),x=>x.valueAsNumber),round);delete game.rounds[round].matches[Number(f.dataset.score)].draftScore;if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score)){advance(game);round=game.rounds.length-1;}persist();dashboard();}catch{const feedback=f.querySelector('.score-feedback');feedback.classList.add('error');feedback.textContent=scoreRule();}});
+  app.querySelectorAll('[data-score]').forEach(form=>form.onsubmit=event=>{
+    event.preventDefault();
+    const index=Number(form.dataset.score);
+    const match=game.rounds[round].matches[index];
+    const firstSave=!match.score;
+    try{
+      saveScore(game,index,Array.from(form.querySelectorAll('input'),input=>input.valueAsNumber),round);
+    }catch{
+      const feedback=form.querySelector('.score-feedback');
+      feedback.classList.add('error');
+      feedback.textContent=scoreRule();
+      return;
+    }
+    delete match.draftScore;
+    const ready=firstSave&&game.courts>1?nextOnCourt(game,round,index):null;
+    if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score)){
+      advance(game);
+      round=game.rounds.length-1;
+    }
+    persist();
+    dashboard();
+    if(ready)offerCourtStart(ready,match);
+  });
   if($('next'))$('next').onclick=()=>{try{if(game.nextDraw)game.rounds.push(game.nextDraw);else advance(game);round=game.rounds.length-1;persist();dashboard();}catch{modal('<p>'+t('At least four active players are needed.','Reikia bent keturių aktyvių žaidėjų.')+'</p>');}};
   $('reset').onclick=endSessionDialog;
   $('share').onclick=exportSnapshot;
+}
+function offerCourtStart(slot,finished){
+  const {match,index}=slot;
+  const returning=match.sides.flat().filter(id=>finished.sides.flat().includes(id)).map(id=>game.names[id]);
+  const help=t('Starting now reduces court waiting time. Players who just finished get a shorter break, which can affect their next match. Waiting gives them more recovery time. Both choices keep the scheduled partners, opponents and match counts. Making a new draw from whoever is free could repeat partners and give players from faster matches extra games. If you stop the tournament early, some players may have played more matches than others.',
+    'Pradėjus dabar, aikštelė trumpiau stovės tuščia. Ką tik žaidę dalyviai trumpiau pailsės, todėl kitose rungtynėse gali greičiau pavargti. Palaukę suteiksite jiems daugiau laiko atsigauti. Abiem atvejais suplanuoti porininkai, varžovai ir rungtynių skaičius išlieka tie patys. Jei poros būtų sudaromos iš tuo metu laisvų žaidėjų, porininkai galėtų kartotis, o greičiau baigę dalyviai galėtų sužaisti daugiau rungtynių. Jei turnyrą baigsite anksčiau, kai kurie dalyviai gali būti sužaidę daugiau rungtynių.');
+  modal('<h2>'+t('Court '+match.court+' is free',match.court+' aikštelė laisva')+'</h2><p>'+
+    t('Round','Ratas')+' '+(slot.round+1)+' · '+match.sides.map(side=>esc(sideName(side))).join(' vs ')+'</p>'+
+    (returning.length?'<p>'+t('Just played','Ką tik žaidė')+' · '+esc(returning.join(', '))+'</p>':'')+
+    '<div class="actions"><button id="court-start" class="primary">'+t('Start now','Pradėti dabar')+'</button>'+
+    '<button id="court-wait">'+t('Wait','Palaukti')+'</button>'+
+    '<button class="field-info" id="court-info" aria-expanded="false" aria-controls="court-help" aria-label="'+
+    t('How starting early affects rest and fairness','Kaip ankstesnė pradžia veikia poilsį ir lygias galimybes')+'"><span aria-hidden="true">i</span></button></div>'+
+    '<p id="court-help" hidden>'+esc(help)+'</p>');
+  $('court-info').onclick=()=>{
+    const help=$('court-help');
+    help.hidden=!help.hidden;
+    $('court-info').setAttribute('aria-expanded',String(!help.hidden));
+  };
+  $('court-wait').onclick=()=>$('dialog').close();
+  $('court-start').onclick=()=>{
+    round=slot.round;
+    match.draftScore=['0','0'];
+    storeSession();
+    $('dialog').close();
+    dashboard();
+    app.querySelector('[data-score="'+index+'"] [data-step="1"]').focus();
+  };
 }
 function endSessionDialog(){
   modal('<h2>'+t('End session?','Užbaigti sesiją?')+'</h2><p>'+
