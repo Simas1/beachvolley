@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   create, advance, complete, standings, saveScore, suggestedRounds, planShuffle,
-  readyShuffleMatch, startShuffleMatch, startPlayoff, playoffs, formats
+  readyShuffleMatch, startShuffleMatch, startPlayoff, playoffs, formats, courtWaves
 } from '../docs/engine.mjs';
 
 // Each case gets an independent, reproducible draw, including randomized tie breaks.
@@ -160,7 +160,18 @@ for(const [variant,[format,fixed=false]] of modes.entries()){
               assert.throws(()=>startPlayoff(g,mode),/pairs/);continue;
             }
             const stage=startPlayoff(g,mode);
+            const estimate=courtWaves(stage);
             play(stage);assertResults(stage,n);
+            const waveSizes=stage.rounds.flatMap(round=>{
+              const counts=new Map();
+              for(const match of round.matches)counts.set(match.wave,(counts.get(match.wave)??0)+1);
+              return [...counts.values()];
+            });
+            assert.deepEqual(estimate,{
+              waves:waveSizes.length,
+              parallel:waveSizes.filter(size=>size>1).length,
+              totalMatches:waveSizes.reduce((sum,size)=>sum+size,0)
+            });
           }
         }
       }catch(error){throw new Error(format+', '+n+' players, '+courts+' courts: '+error.message,{cause:error});}
