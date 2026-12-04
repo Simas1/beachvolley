@@ -12,3 +12,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test
+      - run: npm ci
+      - run: npm run test:browser

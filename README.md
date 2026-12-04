@@ -24,7 +24,9 @@ Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share
 
 ## Tournament tests
 
-Run `node --test` with Node 22 or later. GitHub runs the **Tournament rules** check on pushes and pull requests. The Pages build also runs the suite before publishing.
+Run `node --test` with Node 22 or later. GitHub runs the **Tournament rules** check on pushes and pull requests. The Pages build also runs the tournament engine tests before publishing.
+
+The required check also runs browser tests for playoff availability. To run them locally with Google Chrome and Python 3 installed, run `npm ci` and `npm run test:browser`. They play matches through the interface and compare the available playoff formats with the English and Lithuanian manual entries.
 
 The matrix exercises 4–24 players with 1–6 courts across all seven formats, including both Round Robin schedules and both Last One Standing variants. It plays supported setups to completion, checks unsupported rosters, and exercises excess court capacity. The tests check doubles pairings, court conflicts, standings, survival and playoff outcomes. Partner Shuffle tests let the lowest-numbered available court finish first to exercise uneven court speeds. Draws use repeatable seeds so a failing setup can be reproduced.
 
