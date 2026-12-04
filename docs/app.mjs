@@ -541,8 +541,8 @@ function dashboard(){
 function offerCourtStart(slot,finished){
   const {match,index}=slot;
   const returning=match.sides.flat().filter(id=>finished.sides.flat().includes(id)).map(id=>game.names[id]);
-  const help=t('Starting now reduces court waiting time. Players who just finished get a shorter break, which can affect their next match. Waiting gives them more recovery time. Both choices keep the scheduled partners, opponents and match counts. Making a new draw from whoever is free could repeat partners and give players from faster matches extra games. If you stop the tournament early, some players may have played more matches than others.',
-    'Pradėjus dabar, aikštelė trumpiau stovės tuščia. Ką tik žaidę dalyviai trumpiau pailsės, todėl kitose rungtynėse gali greičiau pavargti. Palaukę suteiksite jiems daugiau laiko atsigauti. Abiem atvejais suplanuoti porininkai, varžovai ir rungtynių skaičius išlieka tie patys. Jei poros būtų sudaromos iš tuo metu laisvų žaidėjų, porininkai galėtų kartotis, o greičiau baigę dalyviai galėtų sužaisti daugiau rungtynių. Jei turnyrą baigsite anksčiau, kai kurie dalyviai gali būti sužaidę daugiau rungtynių.');
+  const help=t('Choose “Start now” to play the scheduled match with the same partners and opponents. Choose “Wait” to give players more time to rest.',
+    'Pasirinkite „Pradėti dabar“, kad žaidėjai iškart žaistų su tais pačiais porininkais prieš tuos pačius varžovus. Pasirinkite „Palaukti“, kad žaidėjai turėtų daugiau laiko pailsėti.');
   modal('<h2>'+t('Court '+match.court+' is free',match.court+' aikštelė laisva')+'</h2><p>'+
     t('Round','Ratas')+' '+(slot.round+1)+' · '+match.sides.map(side=>esc(sideName(side))).join(' vs ')+'</p>'+
     (returning.length?'<p>'+t('Just played','Ką tik žaidė')+' · '+esc(returning.join(', '))+'</p>':'')+
