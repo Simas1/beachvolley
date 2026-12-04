@@ -1,6 +1,6 @@
 import {whistSizes} from './whist.mjs';
 import {manualFormats,formatInstructions,courtTiming} from './manual.mjs';
-import {overviewRounds, prepareNextRound} from './overview.mjs';
+import {overviewRounds, prepareNextRound, remainingMinutes} from './overview.mjs';
 import {modes,formatGroups} from './modes.mjs';
 import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,planShuffle,shuffleScheduled,readyShuffleMatch,startShuffleMatch,nextOnCourt,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
@@ -499,6 +499,10 @@ function overview(){
   const finished=columns.flat().filter(m=>m.score).length;
   const openEnded=game.format==='Last One Standing'&&!complete(game);
   const progress=t('Matches finished','Baigtos rungtynės')+' · '+finished+(openEnded?'':' / '+columns.flat().length);
+  const left=remainingMinutes(game,columns);
+  const hours=Math.floor(left/60),minutes=left%60;
+  const time=hours?[hours+t(' hr',' val.'),minutes?minutes+' min':''].filter(Boolean).join(' '):minutes+' min';
+  const estimate=(openEnded?t('Estimated time left this round','Numatoma likusi šio rato trukmė'):t('Estimated time remaining','Numatomas likęs laikas'))+' · '+(left?'≈ ':'')+time;
   const out=eliminationRounds();
   function card(m,roundNumber){
     const planned=m.sides.some(side=>!side);
@@ -523,7 +527,7 @@ function overview(){
   const mirrored=game.format==='Elimination'&&columns.length===2&&columns[0].length===2&&columns[1].length===1;
   const semi=i=>'<div class="ov-round"><h3>'+t('Semifinal','Pusfinalis')+' '+(i+1)+'</h3>'+card(columns[0][i],1)+'</div>';
   const layout=mirrored?semi(0)+'<div class="ov-round"><h3>'+t('Final','Finalas')+'</h3>'+card(columns[1][0],2)+podium+'</div>'+semi(1):body+pending+podium;
-  return '<h2>'+t('Tournament overview','Turnyro apžvalga')+'</h2><p class="meta">'+progress+'</p><div id="ov-scroll" tabindex="0" role="region" aria-label="'+t('Tournament rounds','Turnyro ratai')+'"><div id="ov-track">'+layout+'</div></div>';
+  return '<h2>'+t('Tournament overview','Turnyro apžvalga')+'</h2><p class="meta">'+progress+'</p><p class="meta">'+estimate+'</p><div id="ov-scroll" tabindex="0" role="region" aria-label="'+t('Tournament rounds','Turnyro ratai')+'"><div id="ov-track">'+layout+'</div></div>';
 }
 let overviewObserver;
 function layoutOverview(){

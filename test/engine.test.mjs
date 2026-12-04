@@ -306,3 +306,28 @@ test('Odd Partner Shuffle minimum cycles survive early starts on every court cou
     }
   }
 });
+
+test('Overview estimates remaining waves from saved scores and configured minutes',async()=>{
+  const {remainingMinutes}=await import('../docs/overview.mjs');
+  const g=setup('Elimination',4,{minutes:12,extraMinutes:3});
+  const first={wave:1},second={wave:1,draftScore:['21','5']};
+  const columns=[[first,second],[{wave:1}]];
+  assert.equal(remainingMinutes(g,columns),27);
+  first.score=[21,5];
+  assert.equal(remainingMinutes(g,columns),24);
+  second.score=[21,5];
+  assert.equal(remainingMinutes(g,columns),12);
+  assert.equal(remainingMinutes({},columns),15);
+  columns[1][0].score=[21,5];
+  assert.equal(remainingMinutes(g,columns),0);
+});
+
+test('Remaining Shuffle time respects players already busy in later rounds',async()=>{
+  const {remainingMinutes}=await import('../docs/overview.mjs');
+  const g={format:'Monster-DYP',shuffleScheduled:true,courts:2,minutes:15};
+  const active={onCourt:2,sides:[[0,1],[2,3]]};
+  const waiting={sides:[[0,4],[5,6]]};
+  const free={sides:[[4,5],[6,7]]};
+  assert.equal(remainingMinutes(g,[[waiting],[active]]),30);
+  assert.equal(remainingMinutes(g,[[free],[active]]),15);
+});

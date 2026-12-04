@@ -35,7 +35,7 @@ export function create(options) {
   const bronze=options.bronze||false;
   if(format==='Whist'&&!whistSizes.includes(n))throw Error('whist');
   const ids=names.map((_,i)=>i), cycle=n-(n%2===0?1:0);
-  const g={version:3,title,format,names,teamRoster,courts,target,lives,dutch,fixed,solo:false,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
+  const g={version:3,title,format,names,teamRoster,courts,minutes:options.minutes??15,extraMinutes:options.extraMinutes??0,target,lives,dutch,fixed,solo:false,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
   if(format==='Monster-DYP' && [6,7,9,10,11,12].includes(n))g.plannedPartners=true;
   if(['Round Robin','Whist'].includes(format))g.limit=cycle;
   if(['Rounds','Swiss System'].includes(format))g.limit=Math.min(rounds,cycle);

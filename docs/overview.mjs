@@ -46,3 +46,37 @@ export function overviewRounds(game) {
   }
   return rounds;
 }
+
+// Estimate playing time from unfinished matches, including matches in play.
+// Each parallel wave ends when its last occupied court finishes.
+export function remainingMinutes(game,columns){
+  const minutes=game.minutes??15, extra=game.extraMinutes??0;
+  const duration=count=>count?minutes+(count>1?extra:0):0;
+  if(game.format==='Monster-DYP'&&game.shuffleScheduled){
+    const pending=columns.flat().filter(m=>!m.score);
+    let wave=pending.filter(m=>m.onCourt);
+    const waiting=pending.filter(m=>!m.onCourt);
+    let total=0;
+    while(wave.length||waiting.length){
+      const busy=new Set(wave.flatMap(m=>m.sides.flat()));
+      for(let i=0;i<waiting.length&&wave.length<game.courts;){
+        const players=waiting[i].sides.flat().filter(id=>id!=null);
+        if(players.some(id=>busy.has(id))){i++;continue;}
+        wave.push(waiting.splice(i,1)[0]);
+        for(const id of players)busy.add(id);
+      }
+      total+=duration(wave.length);
+      wave=[];
+    }
+    return total;
+  }
+  let total=0;
+  for(const matches of columns){
+    const waves=new Map();
+    for(const match of matches){
+      if(!match.score)waves.set(match.wave,(waves.get(match.wave)||0)+1);
+    }
+    for(const count of waves.values())total+=duration(count);
+  }
+  return total;
+}
