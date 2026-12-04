@@ -757,7 +757,8 @@ function layoutOverview(){
 let kingTicker;
 function kingDashboard(){
   const r=game.rounds.at(-1), stats=kingResults(r), finished=complete(game);
-  const title=game.rounds.length===game.limit?t('Final','Finalas'):t('Round','Ratas')+' '+game.rounds.length;
+  const final=game.rounds.length===game.limit;
+  const title=final?t('Final','Finalas'):t('Qualifying round','Atrankos ratas')+' '+game.rounds.length;
   const team=id=>esc(game.names[id]);
   const button=(action,label)=>'<button data-king="'+action+'">'+label+'</button>';
   const rankings=(rows)=>'<div class="board"><table><thead><tr>'+['#',t('Pair','Pora'),t('Round','Ratas'),t('Points','Taškai'),t('Best streak','Ilgiausia serija')].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr><td>'+row.place+'</td><td>'+team(row.id)+'</td><td>'+row.round+'</td><td>'+row.points+'</td><td>'+row.streak+'</td></tr>').join('')+'</tbody></table></div>';
@@ -775,6 +776,8 @@ function kingDashboard(){
       body+=roundTable(r,game.rounds.length-1);
       if(!finished)body+='<p>'+t('Eliminated','Iškrito')+' · '+team(stats.ranking.at(-1))+'</p>'+button('next',t('Next round','Kitas ratas'));
     }else{
+      body+='<p>'+ (final?t('First to '+game.target+' points, or the leader when time expires.','Laimi pirmoji '+game.target+' tšk. surinkusi pora arba pirmaujanti pora pasibaigus laikui.'):
+        t('Play until time expires. There is no point target in qualifying.','Žaiskite, kol baigsis laikas. Atrankos rate taškų ribos nėra.'))+'</p>';
       body+='<p class="meta">'+t('Time remaining','Liko laiko')+' · <span id="king-time"></span></p>';
       for(const [id,role,action] of [[king,t('King’s side','Karalių pusė'),'king'],[challenger,t('Challengers · serving','Varžovai · paduoda'),'challenger']]){
         body+='<div class="match"><strong>'+role+'</strong><p>'+team(id)+' · '+stats.points.get(id)+' '+t('pts','tšk.')+'</p>'+
