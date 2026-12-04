@@ -6,6 +6,10 @@ import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,
 const $ = id => document.getElementById(id);
 const app = $('app'), key='beachvolley.session.v1';
 let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21,minutes:15,lives:3,shuffle:true,dutch:false,fixed:false,groups:1,solo:false,byeRating:false,bronze:false};
+const rosterKey='beachvolley.saved-roster.v1';
+let savedRoster='';
+try { savedRoster=localStorage.getItem(rosterKey)||''; } catch {}
+draft.names=savedRoster;
 let suggestedFor = 0;
 let tab='matches', round=0, ready=false, storageOK=true;
 try { lang=sessionStorage.getItem('bv.lang') || 'en'; game=JSON.parse(sessionStorage.getItem(key)); round=game ? game.rounds.length-1 : 0; if(game?.version&&['Round Robin','Whist'].includes(game.format)){const open=game.rounds.findIndex(r=>r.matches.some(m=>!m.score));if(open>=0)round=open;} } catch { game=null; }
@@ -501,8 +505,35 @@ function dashboard(){
   });
   app.querySelectorAll('[data-score]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{saveScore(game,Number(f.dataset.score),Array.from(f.querySelectorAll('input'),x=>x.valueAsNumber),round);delete game.rounds[round].matches[Number(f.dataset.score)].draftScore;if(game.format==='Last One Standing'&&!complete(game)&&game.rounds.at(-1).matches.every(m=>m.score)){advance(game);round=game.rounds.length-1;}persist();dashboard();}catch{const feedback=f.querySelector('.score-feedback');feedback.classList.add('error');feedback.textContent=scoreRule();}});
   if($('next'))$('next').onclick=()=>{try{if(game.nextDraw)game.rounds.push(game.nextDraw);else advance(game);round=game.rounds.length-1;persist();dashboard();}catch{modal('<p>'+t('At least four active players are needed.','Reikia bent keturių aktyvių žaidėjų.')+'</p>');}};
-  $('reset').onclick=()=>{modal('<h2>'+t('End session?','Užbaigti sesiją?')+'</h2><p>'+t('The roster, matches and scores will be cleared from this session.','Bus pašalinti šios sesijos dalyviai, rungtynės ir rezultatai.')+'</p><button id="clear" class="primary">'+t('End and clear','Užbaigti ir išvalyti')+'</button>');$('clear').onclick=()=>{game=null;draft.names='';draft.title='';persist();$('dialog').close();render();};};
+  $('reset').onclick=endSessionDialog;
   $('share').onclick=exportSnapshot;
+}
+function endSessionDialog(){
+  modal('<h2>'+t('End session?','Užbaigti sesiją?')+'</h2><p>'+
+    t('Matches and scores will be cleared.','Rungtynės ir rezultatai bus ištrinti.')+'</p>'+
+    '<label class="field-heading"><input type="checkbox" id="keep-roster" '+(savedRoster?'checked':'')+'> '+
+    t('Save the player list on this device for next time','Išsaugoti žaidėjų sąrašą šiame įrenginyje kitam kartui')+'</label>'+
+    '<p role="alert" id="roster-error"></p><button id="clear" class="primary">'+t('End session','Užbaigti sesiją')+'</button>');
+  $('clear').onclick=()=>{
+    const roster=game.previous||game;
+    const names=$('keep-roster').checked?(roster.teamRoster?.flat()??roster.names).join('\n'):'';
+    try {
+      if(names)localStorage.setItem(rosterKey,names);
+      else if(savedRoster||localStorage.getItem(rosterKey))localStorage.removeItem(rosterKey);
+    } catch {
+      if(names||savedRoster){
+        $('roster-error').textContent=t('Could not update the saved list. Check your browser storage settings.','Nepavyko atnaujinti išsaugoto sąrašo. Patikrinkite naršyklės saugyklos nustatymus.');
+        return;
+      }
+    }
+    savedRoster=names;
+    draft.names=names;
+    draft.title='';
+    game=null;
+    persist();
+    $('dialog').close();
+    render();
+  };
 }
 function stageActions(){
   if(!game.version)return;

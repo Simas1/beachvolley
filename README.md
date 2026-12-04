@@ -20,7 +20,7 @@ BeachVolley uses one volleyball set per match with a two-point winning margin. A
 
 ## Session and installation
 
-Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share → Add to Home Screen**. In Android use the browser's install action. Load the installed app online until **Available offline** appears. The service worker caches application files. Rosters and scores use session storage; **End session** clears them. Export a text snapshot to share a static copy.
+Open [BeachVolley](https://simas1.github.io/beachvolley/). In Safari use **Share → Add to Home Screen**. In Android use the browser's install action. Load the installed app online until **Available offline** appears. The service worker caches application files. Ending a session clears matches and scores. Select **Save the player list on this device for next time** to prefill the next tournament, even after closing the app. Clear the checkbox when ending a session to forget the saved list. Export a text snapshot to share a static copy.
 
 ## Run or publish
 
