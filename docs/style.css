@@ -28,3 +28,8 @@
 .ov-card.finished{background:#edf3df}.ov-card.planned{border-style:dashed;background:#f8f6ec}
 .ov-card strong{display:block;font-size:.85rem;margin:.25rem 0 .5rem}
 .ov-side{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:.2rem 0}
+dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
+.manual h2{margin-bottom:18px;padding-right:2rem}
+.manual summary{cursor:pointer;font-weight:700;padding:12px 0}
+.manual details{border-top:1px solid var(--line)}
+#help{border-radius:8px}

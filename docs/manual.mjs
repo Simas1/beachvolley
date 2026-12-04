@@ -1,0 +1,48 @@
+import {modes} from './modes.mjs';
+
+const leagueRanking = [
+  'A win earns 2 match points and a loss earns 0. Ties on match points go first to wins minus losses, then to rally points scored minus rally points conceded across all matches. Entries still tied share the place.',
+  'Už pergalę skiriami 2 turnyro taškai, už pralaimėjimą – 0. Surinkus vienodai taškų, pirmiausia lyginamas pergalių ir pralaimėjimų skirtumas, tada visų pelnytų ir praleistų žaidimo taškų skirtumas. Sutapus ir šiems rodikliams, dalijamasi vieta.'
+];
+const bye = [
+  'If a team rests, it normally earns 0 points. With “Count byes as wins”, the rest counts as a win worth 2 points. At a winning score of 21, the app credits a 21–11 result for point difference. At other targets, the losing score is half the target rounded up.',
+  'Besisiilsinti komanda paprastai taškų negauna. Pasirinkus „Laisvas ratas – pergalė“, jai įskaitoma pergalė ir 2 taškai. Žaidžiant iki 21, taškų skirtumui įskaitomas rezultatas 21–11. Pasirinkus kitą ribą, pralaimėjusios pusės taškai lygūs pusei ribos, suapvalintai aukštyn.'
+];
+const fixed = [
+  'Enter one player per line. The first two form a team, then the next two, and so on. Partners stay together for the tournament.',
+  'Įrašykite po vieną žaidėją eilutėje. Pirmi du sudaro komandą, kiti du – kitą. Poros išlieka tos pačios visą turnyrą.'
+];
+const bracketPlaces = [
+  'The final gives first and second place. A third-place match, when scheduled, gives third and fourth. Other entries are ranked by the last round they played. Entries with identical ranking values share a place.',
+  'Finalas lemia pirmąją ir antrąją vietas. Jei žaidžiama dėl trečios vietos, tos rungtynės lemia trečiąją ir ketvirtąją vietas. Kiti dalyviai rikiuojami pagal paskutinį žaistą ratą. Sutapus rodikliams, dalijamasi vieta.'
+];
+
+const calculations = {
+  'Monster-DYP': [
+    ['With an unchanged roster, 6 players in 9 rounds play 6 matches each with all 5 partners. For 8 players choose 7 rounds (7 matches, 7 partners), for 10 choose 15 (12 matches, 9 partners), and for 12 choose 11 (11 matches, 11 partners). Extra courts let matches run together.',
+     'Jei dalyviai nesikeičia, 6 žaidėjai per 9 ratus sužaidžia po 6 rungtynes su visais 5 porininkais. 8 žaidėjams rinkitės 7 ratus (po 7 rungtynes ir 7 porininkus), 10 žaidėjų – 15 ratų (12 ir 9), o 12 žaidėjų – 11 ratų (11 ir 11). Keliose aikštelėse rungtynės gali vykti vienu metu.'],
+    ['For the individual prize, use the standings after the planned rounds. Three wins in four matches give 6 ÷ 4 = 1.50 average match points. Ties go to the average match points of opponents faced, then wins minus losses, then rally point difference. Players tied on all four share the place.',
+     'Individualų prizą lemia lentelė po suplanuotų ratų. Trys pergalės per ketverias rungtynes duoda 6 ÷ 4 = 1,50 taško per rungtynes. Esant lygybei, lyginamas sutiktų varžovų taškų vidurkis, tada pergalių ir pralaimėjimų skirtumas, galiausiai žaidimo taškų skirtumas. Sutapus visiems keturiems rodikliams, vieta dalijamasi.'],
+    ['An asterisk marks an adjusted average. The minimum match count is 75% of the average played by still-active original entrants, capped at 75% of their number. For an unqualified late arrival or an inactive player below the minimum, each missing match deducts the field’s average points per match before division by matches played. An active late arrival qualifies on reaching the minimum after playing.',
+     'Žvaigždute pažymėtas pakoreguotas vidurkis. Minimali rungtynių riba yra 75 % vis dar aktyvių pradinių dalyvių sužaistų rungtynių vidurkio, bet ne daugiau kaip 75 % šių dalyvių skaičiaus. Jei vėliau prisijungęs žaidėjas dar nepasiekė ribos arba neaktyvus žaidėjas jos nesiekia, už kiekvienas trūkstamas rungtynes iš taškų atimamas bendras taškų per rungtynes vidurkis. Tada dalijama iš sužaistų rungtynių skaičiaus. Vėliau prisijungęs aktyvus žaidėjas įvykdo reikalavimą sužaidęs ir pasiekęs ribą.']
+  ],
+  'Swiss System': [fixed, ['A win earns 2 match points. On equal points, BH₁ is the sum of your opponents’ match points. Opponents with 6, 4 and 2 points give you BH₁ = 12. If still tied, BH₂ adds up those opponents’ BH₁ scores. Teams level on all three share a place.',
+    'Už pergalę skiriami 2 turnyro taškai. Jei taškų po lygiai, BH₁ yra sutiktų varžovų turnyro taškų suma. Jei varžovai turi 6, 4 ir 2 taškus, jūsų BH₁ = 12. Jei ir jis vienodas, BH₂ gaunamas sudėjus tų varžovų BH₁ rodiklius. Sutapus visiems trims rodikliams, komandos dalijasi vieta.'], bye],
+  'Round Robin': [fixed, ['In one group of 6 teams, each plays 5 matches. Counting each meeting once gives 6 × 5 ÷ 2 = 15 matches. With several groups, calculate each group separately.',
+    'Vienoje 6 komandų grupėje kiekviena komanda žaidžia po 5 rungtynes. Kiekvieną susitikimą skaičiuojant vieną kartą, iš viso bus 6 × 5 ÷ 2 = 15 rungtynių. Jei grupių kelios, kiekviena skaičiuojama atskirai.'],leagueRanking,bye],
+  Rounds: [fixed,['With 6 teams in one group and 3 rounds selected, each team plays 3 matches and the group plays 9 in total. A full cycle takes one fewer round than the number of teams in an even group, or as many rounds as teams in an odd group.',
+    'Pasirinkus 3 ratus vienai 6 komandų grupei, kiekviena komanda žaidžia po 3 rungtynes, iš viso grupėje – 9. Jei komandų skaičius lyginis, visam ciklui reikia vienu ratu mažiau nei komandų. Jei nelyginis, ratų reikia tiek, kiek komandų.'],leagueRanking,bye],
+  Whist: [['Enter individual players. With 8 players the schedule has 7 rounds and 14 matches. With 9 players it has 9 rounds, and each player rests once. Scores can be entered in any order. Each player receives their pair’s result in the individual standings.',
+    'Įrašykite žaidėjus po vieną. Su 8 žaidėjais sudaromi 7 ratai ir 14 rungtynių. Su 9 žaidėjais sudaromi 9 ratai, kiekvienas kartą ilsisi. Rezultatus galima įrašyti bet kuria tvarka. Poros rezultatas įskaitomas abiem žaidėjams individualioje lentelėje.'],leagueRanking],
+  'Last One Standing': [['For example, with 3 lives a player can lose twice and still play. The third loss eliminates them. A rest preserves their lives. If three players survive rotating doubles, play ends and the standings decide the prize. If every ranking value matches, players share the place.',
+    'Pavyzdžiui, su 3 gyvybėmis žaidėjas po dviejų pralaimėjimų dar gali žaisti. Trečią kartą pralaimėjęs jis iškrenta. Ilsintis gyvybės išlieka. Jei žaidžiant kintančiomis poromis lieka trys žaidėjai, turnyras baigiasi ir prizą lemia lentelė. Sutapus visiems rodikliams, vieta dalijamasi.']],
+  Elimination: [fixed, ['Four teams play two semifinals and one final. Selecting third place adds a fourth match. With two courts the final and third-place match can run at the same time.', 'Keturios komandos žaidžia du pusfinalius ir finalą. Pasirinkus rungtynes dėl trečios vietos, iš viso žaidžiamos ketverios rungtynės. Dviejose aikštelėse finalas ir rungtynės dėl trečios vietos gali vykti vienu metu.'],bracketPlaces],
+  'Double Elimination': [fixed, ['Four teams play six matches in total. A team that loses its opening match can still win the title by winning through the lower bracket and then winning the grand final. The grand final is played once.', 'Keturios komandos iš viso žaidžia šešerias rungtynes. Pirmąsias rungtynes pralaimėjusi komanda vis dar gali tapti čempione, jei įveikia apatinę lentelę ir laimi didįjį finalą. Didysis finalas žaidžiamas vieną kartą.']],
+  'Direct Playoffs': [['Play one placement round after qualifying. The first two seeded teams meet for places 1 and 2, the next two for places 3 and 4, and so on. The winner takes the higher place. An unpaired last team keeps its place.', 'Po atrankos žaidžiamas vienas ratas dėl vietų. Pirmos dvi išskirstytos komandos žaidžia dėl 1 ir 2 vietų, kitos dvi – dėl 3 ir 4 vietų ir taip toliau. Laimėtoja užima aukštesnę vietą. Jei paskutinei komandai nėra varžovės, jos vieta nesikeičia.']],
+  'Lord Have Mercy': [['This playoff follows individual qualifying. Choose how to form the opening doubles teams from the standings. Winners advance. When two winning pairs meet in a later round, each new pair takes one player from each advancing pair. The two players who win the final share first place.', 'Šios atkrintamosios žaidžiamos po individualios atrankos. Pasirinkite, kaip pagal lentelę sudaryti pradines poras. Laimėtojai patenka į kitą ratą. Susitikus dviem laimėjusioms poroms, naujos poros sudaromos paimant po vieną žaidėją iš kiekvienos poros. Abu finalą laimėję žaidėjai dalijasi pirmąja vieta.'],bracketPlaces]
+};
+
+export const manualFormats=Object.keys(calculations);
+export function formatInstructions(format,lang) {
+  return [...(modes[format]?.[lang] || []), ...calculations[format].map(text=>text[lang==='lt'?1:0])];
+}

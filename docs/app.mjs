@@ -1,3 +1,4 @@
+import {manualFormats,formatInstructions} from './manual.mjs';
 import {overviewRounds, prepareNextRound} from './overview.mjs';
 import {modes} from './modes.mjs';
 import {formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,winningScore,suggestedRounds,tournamentWaves} from './engine.mjs';
@@ -396,8 +397,25 @@ function exportSnapshot(){
   game.rounds.forEach((r,i)=>{lines.push('',t('Round','Ratas')+' '+(i+1));r.matches.forEach(m=>lines.push(courtLabel(m)+' | '+m.sides.map(sideName).join(' vs ')+' | '+(m.score?.join(' – ')||'—')));if(r.rest.length)lines.push(t('Resting this round','Šį ratą ilsisi')+' · '+r.rest.map(id => game.names[id]).join(', '));});
   const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='BeachVolley.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function render(){overviewObserver?.disconnect();document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'LT':'EN';game?dashboard():setup();status();}
+function render(){overviewObserver?.disconnect();$('help').textContent=t('Manual','Vadovas');$('help').setAttribute('aria-label',t('Tournament manual','Turnyro vadovas'));document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'LT':'EN';game?dashboard():setup();status();}
 $('lang').onclick=()=>{lang=lang==='en'?'lt':'en';try{sessionStorage.setItem('bv.lang',lang);}catch{}render();};
-$('help').onclick=()=>modal('<h2>'+t('Courtside guide','Trumpa atmintinė')+'</h2><p>'+t('Keep this tab open during play. Scores survive a refresh. End session clears the tournament. Export a snapshot to share a copy of the results.','Žaisdami laikykite kortelę atvertą. Atnaujinus puslapį rezultatai išlieka. Užbaigus sesiją turnyras išvalomas. Rezultatais galite dalytis eksportavę suvestinę.')+'</p><p>'+t('On iPhone, use Safari → Share → Add to Home Screen. On Android, choose Install app in the browser menu. Open once online and wait for “Available offline”.','„iPhone“: „Safari“ → Dalytis → Į pradžios ekraną. „Android“ naršyklės meniu pasirinkite diegimą. Pirmą kartą prisijunkite prie interneto ir palaukite užrašo „Veikia be interneto“.')+'</p>');
+function openManual(){
+  const selected=game?.format || draft.format;
+  const title=t('Tournament manual','Turnyro vadovas');
+  const options=manualFormats.map(f=>'<option value="'+esc(f)+'" '+(f===selected?'selected':'')+'>'+esc(nameOf(f))+'</option>').join('');
+  const scoring=t('Each match is one set. Save its final score in Matches. With a target of 21, 21–19 ends the set. At 20–20, play continues until one pair leads by two, for example 23–21. Saving updates the overview and standings.',
+    'Rungtynes sudaro vienas setas. Galutinį rezultatą įrašykite skiltyje „Rungtynės“. Žaidžiant iki 21, rezultatas 21–19 užbaigia setą. Esant 20–20, žaidžiama, kol viena pora pirmaus dviem taškais, pavyzdžiui, 23–21. Įrašius rezultatą, atnaujinama apžvalga ir lentelė.');
+  const timing=t('A round contains its scheduled matches. A wave is one time slot within that round. With 8 players and 2 courts, two doubles matches fit in one wave. On 1 court they take two waves. Estimated tournament time adds the waves in each round and multiplies by minutes per match. In Last One Standing the number of rounds depends on who survives.',
+    'Ratą sudaro jam suplanuotos rungtynės. Pamaina – tuo pačiu metu žaidžiamos rato rungtynės. Su 8 žaidėjais dviejose aikštelėse abejos dvejetų rungtynės telpa į vieną pamainą, o vienoje aikštelėje reikia dviejų pamainų. Numatomai turnyro trukmei visų ratų pamainų suma dauginama iš vienų rungtynių trukmės. „Last One Standing“ ratų skaičius priklauso nuo to, kiek dalyvių dar turi gyvybių.');
+  modal('<div class="manual"><h2 id="manual-title">'+title+'</h2><label>'+t('Tournament format','Turnyro formatas')+'<select id="manual-format">'+options+'</select></label><div id="manual-rules"></div><details><summary>'+t('Scores, rounds and courts','Rezultatai, ratai ir aikštelės')+'</summary><p>'+scoring+'</p><p>'+timing+'</p></details><details><summary>'+t('Session and offline use','Sesija ir naudojimas be interneto')+'</summary><p>'+t('Keep this tab open during play. Scores survive a refresh. End session clears the tournament. Export a snapshot to share a copy of the results.','Žaisdami laikykite kortelę atvertą. Atnaujinus puslapį rezultatai išlieka. Užbaigus sesiją turnyras išvalomas. Rezultatais galite dalytis eksportavę suvestinę.')+'</p><p>'+t('On iPhone, use Safari → Share → Add to Home Screen. On Android, choose Install app in the browser menu. Open once online and wait for “Available offline”.','„iPhone“: „Safari“ → Dalytis → Į pradžios ekraną. „Android“ naršyklės meniu pasirinkite diegimą. Pirmą kartą prisijunkite prie interneto ir palaukite užrašo „Veikia be interneto“.')+'</p></details></div>');
+  const picker=$('manual-format');
+  const update=()=>{
+    $('manual-rules').innerHTML=formatInstructions(picker.value,lang).map(line=>'<p>'+esc(line)+'</p>').join('');
+  };
+  picker.onchange=update;update();
+  $('dialog').setAttribute('aria-labelledby','manual-title');
+  $('dialog').addEventListener('close',()=>$('dialog').removeAttribute('aria-labelledby'),{once:true});
+}
+$('help').onclick=openManual;
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ready=true;status();}).catch(()=>{});
