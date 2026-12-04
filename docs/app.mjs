@@ -275,10 +275,52 @@ function survivalFinish(rows){
   return end+' '+t(first.name+' and '+next.name+' tied on lives. '+first.name+' won on the tiebreaker for '+reasons[key]+' ('+first.keys[key]+' vs '+next.keys[key]+').',
     first.name+' ir '+next.name+' turėjo po lygiai gyvybių. Pirmąją vietą nulėmė '+reasons[key]+' ('+first.keys[key]+' ir '+next.keys[key]+').');
 }
+function finalResult(rows){
+  if(!game.version || !rows.length)return rule();
+  if(game.format==='Last One Standing')return survivalFinish(rows);
+  if(game.tree || game.format==='Direct Playoffs'){
+    const finalNode=game.tree?.findLastIndex(node=>node.label!=='bronze');
+    const match=game.tree?game.rounds.flatMap(r=>r.matches).find(m=>m.node===finalNode):game.rounds[0].matches[0];
+    if(!match?.score)return rule();
+    const winner=Number(match.score[1]>match.score[0]);
+    const names=sideName(match.sides[winner]), opponent=sideName(match.sides[1-winner]);
+    const score=match.score[winner]+'–'+match.score[1-winner];
+    const event=game.format==='Direct Playoffs'?t('the first-place match','rungtynes dėl pirmos vietos'):
+      game.format==='Double Elimination'?t('the grand final','didįjį finalą'):t('the final','finalą');
+    return t(names+' won '+event+' against '+opponent+', '+score+'.',
+      names+' laimėjo '+event+' prieš '+opponent+' rezultatu '+score+'.');
+  }
+  const first=rows[0].r;
+  const winners=rows.filter(row=>row.place===1);
+  if(winners.length>1){
+    const names=new Intl.ListFormat(lang).format(winners.map(({r})=>r.name));
+    return t(names+' share first place because their scores are equal on every ranking criterion.',
+      names+' dalijasi pirmąja vieta, nes visi vietą lemiantys rodikliai sutapo.');
+  }
+  if(rows.length===1)return t(first.name+' finished first as the only entry in the group.',first.name+' užėmė pirmą vietą kaip vienintelis grupės dalyvis.');
+  const next=rows[1].r;
+  const key=first.keys.findIndex((v,i)=>v!==next.keys[i]);
+  const margin=t('wins minus losses','pergalių ir pralaimėjimų skirtumas');
+  const diff=t('rally point difference','pelnytų ir praleistų taškų skirtumas');
+  const points=t('match points','turnyro taškai');
+  let criteria=[points,margin,diff];
+  if(game.format==='Monster-DYP')criteria=[t('adjusted average match points','pakoreguotas turnyro taškų vidurkis'),
+    t('opponents’ average match points','varžovų turnyro taškų vidurkis'),margin,diff];
+  if(game.format==='Swiss System')criteria=[points,t('opponents’ total match points (Buchholz)','varžovų turnyro taškų suma (Buchholco rodiklis)'),
+    t('opponents’ total Buchholz (second-order Buchholz)','varžovų Buchholco rodiklių suma')];
+  let digits=2;
+  const value=n=>n.toLocaleString(lang,{maximumFractionDigits:digits});
+  while(digits<20 && value(first.keys[key])===value(next.keys[key]))digits++;
+  const comparison=value(first.keys[key])+' vs '+value(next.keys[key]);
+  if(key===0)return t(first.name+' finished ahead of '+next.name+' on '+criteria[0]+' ('+comparison+').',
+    first.name+' užėmė pirmą vietą. Lėmė '+criteria[0]+' ('+value(first.keys[0])+' ir '+value(next.keys[0])+', lyginant su '+next.name+').');
+  return t(first.name+' and '+next.name+' tied on '+criteria[0]+'. '+first.name+' took first on '+criteria[key]+' ('+comparison+').',
+    first.name+' ir '+next.name+' pagrindinis rodiklis sutapo ('+criteria[0]+'). Pirmąją vietą nulėmė '+criteria[key]+' ('+value(first.keys[key])+' ir '+value(next.keys[key])+').');
+}
 function rankingTable(ids){
   const finished=complete(game);
   const rows=ranked(ids);
-  const explanation=finished && game.format==='Last One Standing'?survivalFinish(rows):rule();
+  const explanation=finished?finalResult(rows):rule();
   const trophy=finished?' <span role="img" aria-label="'+t('First place','Pirmoji vieta')+'">🏆</span>':'';
   const columns=[['played',t('Played','Žaista')],['wins',t('Wins','Perg.')],['points',t('Pts','Tšk.')]];
   if(game.format==='Monster-DYP')columns.unshift(['fair','ØP*'],['oppAverage','ØBH']);
