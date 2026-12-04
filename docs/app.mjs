@@ -422,7 +422,8 @@ function overview(){
   const out=eliminationRounds();
   function card(m,roundNumber){
     const planned=m.sides.some(side=>!side);
-    const label=m.score?t('Finished','Baigta'):planned?t('Planned','Planuojama'):t('Scheduled','Numatyta');
+    const score=m.score??m.draftScore;
+    const label=m.score?t('Finished','Baigta'):m.draftScore?t('In progress','Vyksta'):planned?t('Planned','Planuojama'):t('Scheduled','Numatyta');
     const node=game.tree?.[m.node];
     const sides=m.sides.map((side,j)=>{
       const ref=node?.[j===0?'a':'b'];
@@ -430,7 +431,7 @@ function overview(){
         ? (ref.side==='winner'?t('Winner of match','Rungtynių laimėtojas'):t('Loser of match','Rungtynių pralaimėtojas'))+' #'+(ref.id+1)
         : t('Pair to be drawn','Pora paaiškės po burtų');
       const won=m.score&&m.score[j]>m.score[1-j];
-      return '<div class="ov-side"><span>'+(won?'🏆 ':'')+(side?matchSide(side,out,roundNumber):source)+'</span><b>'+(m.score?.[j]??'—')+'</b></div>';
+      return '<div class="ov-side"><span>'+(won?'🏆 ':'')+(side?matchSide(side,out,roundNumber):source)+'</span><b>'+esc(score?.[j]===''?'—':score?.[j]??'—')+'</b></div>';
     }).join('');
     return '<article class="ov-card '+(m.score?'finished':planned?'planned':'scheduled')+'" '+(node?'data-node="'+m.node+'"':'')+'><small>'+(node?'#'+(m.node+1)+' · ':'')+courtLabel(m)+'</small><strong>'+label+'</strong>'+sides+'</article>';
   }
