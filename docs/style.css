@@ -68,9 +68,15 @@ button.ov-card{text-align:left;color:inherit;width:100%;font-weight:inherit}
 .pairing-examples th:first-child{width:33%}
 .pairing-examples td span{white-space:nowrap}
 
+.board table {
+  width: max-content;
+  min-width: 100%;
+}
+.board th, .board td {
+  white-space: nowrap;
+}
 @media (max-width: 700px) {
   .board th, .board td {
-    white-space: nowrap;
     padding-inline: 10px;
   }
 }
