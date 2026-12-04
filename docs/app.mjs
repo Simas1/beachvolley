@@ -940,7 +940,7 @@ $('lang').onclick=()=>{lang=lang==='en'?'lt':'en';try{sessionStorage.setItem('bv
 function openManual(){
   const selected=modeKey(game?.format || draft.format);
   const title=t('Tournament manual','Turnyro vadovas');
-  const option=f=>'<option value="'+esc(f)+'" '+(f===selected?'selected':'')+'>'+esc(nameOf(f))+(['Monster-DYP','Whist'].includes(f)?' ('+f+')':'')+'</option>';
+  const option=f=>'<option value="'+esc(f)+'" '+(f===selected?'selected':'')+'>'+esc(nameOf(f))+'</option>';
   const groups=[...formatGroups,{en:'Additional playoffs',lt:'Papildomos atkrintamosios',formats:manualFormats.filter(f=>!modes[f])}];
   const options=groups.map(group=>'<optgroup label="'+esc(group[lang])+'">'+group.formats.map(option).join('')+'</optgroup>').join('');
   const scoring=t('Each match is one set. Save its final score in Matches. With a target of 21, 21–19 ends the set. At 20–20, play continues until one pair leads by two, for example 23–21. Saving updates Progress and Standings.',
