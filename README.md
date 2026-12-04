@@ -14,7 +14,7 @@ An offline, mobile-first volleyball tournament manager. The format catalogue fol
 | Elimination | Seeded single-elimination bracket with first-round byes and an optional third-place match. |
 | Double Elimination | Upper and lower brackets meet in one grand final. |
 
-After qualification, start a seeded elimination bracket, double elimination, or **Direct Playoffs** (adjacent places). **Lord Have Mercy** forms doubles from an even individual field and splits winning partners before their next match. Queued rounds use the configured courts in waves. Duration estimates count parallel matches once per wave and exclude breaks.
+After qualification, start a seeded elimination bracket, double elimination, or **Direct Playoffs** (adjacent places). **Lord Have Mercy** forms doubles from an even individual field and splits winning partners before their next match. Within a round, matches scheduled at the same time form a group. Group numbers appear when a round needs multiple groups. Duration estimates count simultaneous matches once per group and exclude breaks.
 
 BeachVolley uses one volleyball set per match with a two-point winning margin. A match win earns two ranking points. Draw searches implement the published priorities independently. KickerTool's exact internal weights and random draws have not been independently verified. Foosball-specific match options and overlapping-round pre-draw are outside this implementation.
 
