@@ -170,8 +170,15 @@ function updateRosterNumbers(){
   const message=details?t('Repeated names','Pasikartojantys vardai arba pavadinimai')+' · '+details:'';
   $('roster-duplicates').textContent=message;
   const whist=draft.format==='Whist';
-  const hint=whist && !message ? whistRosterHint(count) : '';
-  const countError=count && whist && !whistCounts.includes(count) ? hint : '';
+  const missing=4-count;
+  const shortRoster=input.value.length>0 && missing>0;
+  let hint='';
+  if(!message){
+    if(shortRoster)hint=t('Add '+missing+' more '+(missing===1?'player':'players')+' to start. Doubles needs 4 players.',
+      'Pridėkite dar '+missing+' '+(missing===1?'žaidėją':'žaidėjus')+'. Dvejetų rungtynėms reikia 4 žaidėjų.');
+    else if(whist)hint=whistRosterHint(count);
+  }
+  const countError=shortRoster || (count && whist && !whistCounts.includes(count)) ? hint : '';
   input.setCustomValidity(message || countError || '');
   if(message || countError)input.setAttribute('aria-invalid','true');
   else input.removeAttribute('aria-invalid');
@@ -245,7 +252,7 @@ function updateCourtPreview(clampRounds=true,drawRequested=false) {
     // Only the format, roster and court count affect the opening wave.
     session = create({...draft, names, rounds:Math.max(1,Math.min(64,draft.rounds||1)), target:21,preview:true});
   } catch {
-    if(draft.pairPlayers&&names.length&&(names.length<4||names.length%2))$('plan').textContent=t('Enter an even number of players (at least 4) for doubles.','Dvejetams reikia lyginio žaidėjų skaičiaus (bent 4).');
+    if(draft.pairPlayers&&names.length>=4&&names.length%2)$('plan').textContent=t('Enter an even number of players (at least 4) for doubles.','Dvejetams reikia lyginio žaidėjų skaičiaus (bent 4).');
     preview.hidden = true;
     preview.textContent = '';
     return;
