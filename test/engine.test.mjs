@@ -185,7 +185,7 @@ test('Eight Monster-DYP players each partner all seven others in every complete 
 
 test('Suggested Monster-DYP cycles give everyone equal play, equal rest and every partner', async () => {
   const {suggestedRounds}=await import('../docs/engine.mjs');
-  for(const [players,rounds,matches] of [[6,9,6],[10,15,12],[12,11,11]]){
+  for(const [players,rounds,matches] of [[6,9,6],[7,14,8],[9,9,8],[10,15,12],[11,17,12],[12,11,11]]){
     assert.equal(suggestedRounds(players),rounds);
     for(const shuffle of [true,false])for(let courts=1;courts<=Math.floor(players/4);courts++){
       const g=setup('Monster-DYP',players,{rounds,courts,shuffle});
@@ -194,7 +194,7 @@ test('Suggested Monster-DYP cycles give everyone equal play, equal rest and ever
       for(let r=0;r<rounds;r++){
         if(r)advance(g);
         const round=g.rounds[r];
-        assert.equal(round.matches.length,Math.floor(players/4));
+        assert.equal(round.matches.length,players===11&&r===16?1:Math.floor(players/4));
         const active=round.matches.flatMap(m=>m.sides.flat());
         assert.equal(new Set([...active,...round.rest]).size,players);
         for(const id of round.rest){assert.ok(!previousRest.includes(id));rests[id]++;}
@@ -270,4 +270,39 @@ test('Partner Shuffle roster changes preserve started rounds and rebuild unopene
   planShuffle(g,true);
   assert.equal(g.rounds[0],first);
   assert.ok(g.rounds.slice(1).every(r=>r.matches.every(m=>!m.sides.flat().includes(0))));
+});
+
+test('Odd Partner Shuffle minimum cycles survive early starts on every court count',async()=>{
+  const {planShuffle,readyShuffleMatch,startShuffleMatch,suggestedRounds,courtWaves}=await import('../docs/engine.mjs');
+  for(const [players,games] of [[7,8],[9,8],[11,12]]){
+    const rounds=suggestedRounds(players);
+    for(let courts=1;courts<=Math.floor(players/4);courts++)for(let fast=1;fast<=courts;fast++){
+      const g=setup('Monster-DYP',players,{rounds,courts,shuffle:true});
+      const estimate=courtWaves(g);
+      planShuffle(g);
+      const slots=g.rounds.flatMap((r,round)=>r.matches.map((m,index)=>({m,round,index})));
+      const draw=structuredClone(slots.map(s=>s.m.sides));
+      assert.equal(estimate.totalMatches,slots.length);
+      assert.equal(estimate.waves,g.rounds.reduce((sum,r)=>sum+Math.ceil(r.matches.length/courts),0));
+      for(let i=0;i<slots.length;i++){
+        const live=slots.filter(({m})=>m.onCourt&&!m.score);
+        const busy=live.flatMap(({m})=>m.sides.flat());
+        assert.equal(new Set(busy).size,busy.length);
+        const {round,index}=live.find(({m})=>m.onCourt===fast)??live[0];
+        saveScore(g,index,[21,14],round);
+        for(let c=1;c<=courts;c++){
+          const next=readyShuffleMatch(g,c);
+          if(next)assert.ok(startShuffleMatch(g,next));
+        }
+      }
+      assert.ok(complete(g));
+      assert.deepEqual(slots.map(s=>s.m.sides),draw);
+      for(const row of standings(g)){
+        const partners=slots.flatMap(({m})=>m.sides.filter(side=>side.includes(row.id))
+          .map(side=>side.find(id=>id!==row.id)));
+        assert.equal(row.played,games);
+        assert.equal(new Set(partners).size,players-1);
+      }
+    }
+  }
 });

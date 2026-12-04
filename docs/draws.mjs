@@ -164,8 +164,26 @@ const partnerStarters = {
   ],
 };
 
+// Rotate consecutive active seats around an odd-sized circle. Over a full
+// rotation a partnership of distance d visits every pair at that distance.
+const oddStarters = {
+  7: [[[0,2],[1,3]], [[0,3],[1,2]]],
+  9: [[[0,7],[1,6],[2,5],[3,4]]],
+  11: [[[0,3],[1,5],[2,7],[4,6]], [[0,1],[2,3],[4,5],[6,7]]]
+};
+// Eleven players need 33 matches. The 17th round contains the last quartet.
+export const shuffleMatchCount=(n,round)=>n===11&&round%17===16?1:Math.floor(n/4);
+
 function plannedPartners(order,round) {
   function slots(r) {
+    const n=order.length;
+    if(oddStarters[n]){
+      const cycle=n===11?17:n*oddStarters[n].length;
+      const index=r%cycle;
+      const starter=oddStarters[n][Math.floor(index/n)];
+      const offset=index*(n-n%4);
+      return starter.slice(0,2*shuffleMatchCount(n,index)).map(pair=>pair.map(id=>(id+offset)%n));
+    }
     if (order.length===12) return whist(order.map((_,i)=>i),r%11).flat();
     const half=order.length/2, block=Math.floor(r/half)%3;
     const rotate=i=>Math.floor(i/half)*half+(i+r)%half;

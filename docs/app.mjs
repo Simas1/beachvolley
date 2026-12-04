@@ -209,10 +209,11 @@ function updateCourtPreview(clampRounds=true) {
       draft.rounds = recommended;
       $('rounds').value = recommended;
     }
-    const slots = session.rounds[0].matches.length * 4;
+
     details.push(t('Suggested rounds', 'Siūlomas ratų skaičius') + ' · ' + recommended);
     if ($('rounds').validity.valid) {
-      const average = slots * draft.rounds / names.length;
+      session.limit=draft.rounds;
+      const average = courtWaves(session).totalMatches * 4 / names.length;
       const games = Number.isInteger(average) ? average : Math.floor(average)+'–'+Math.ceil(average);
       details.push(t('Matches per player','Rungtynių vienam žaidėjui')+' · '+games);
       if ((session.plannedPartners || names.length===8) && draft.rounds===recommended) {
@@ -220,16 +221,14 @@ function updateCourtPreview(clampRounds=true) {
       }
     }
   }
-  if (draft.format==='Monster-DYP' && $('rounds').validity.valid) session.limit=draft.rounds;
-  const {waves,parallel}=courtWaves(session);
+  const {waves,parallel,totalMatches}=courtWaves(session);
   $('extra-time').hidden=!parallel;
   $('extraMinutes').disabled=!parallel;
   if ((!$('rounds') || $('rounds').validity.valid) && $('minutes').validity.valid && $('extraMinutes').validity.valid) {
     const extra=parallel*draft.extraMinutes;
     const duration=waves*draft.minutes+extra;
     if(session.tree || draft.format==='Monster-DYP'){
-      const total=session.tree?.length ?? session.limit * session.rounds[0].matches.length;
-      details.push(t('Total matches','Iš viso rungtynių')+' · '+total);
+      details.push(t('Total matches','Iš viso rungtynių')+' · '+totalMatches);
     }
     const label=draft.format==='Last One Standing'?t('Estimated first round','Numatoma pirmojo rato trukmė'):t('Estimated tournament time','Numatoma turnyro trukmė');
     details.push(label+' · ≈ '+duration+' min ('+waves+' × '+draft.minutes+(extra?' + '+parallel+' × '+draft.extraMinutes:'')+' min)');

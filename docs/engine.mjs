@@ -1,6 +1,6 @@
 export {winningScore} from './legacy.mjs';
 import * as legacy from './legacy.mjs';
-import {mixed,swiss,shuffled,history} from './draws.mjs';
+import {mixed,swiss,shuffled,history,shuffleMatchCount} from './draws.mjs';
 import {bracket,bracketDraw} from './bracket.mjs';
 import {whist,whistSizes} from './whist.mjs';
 export const formats=['Monster-DYP','Swiss System','Round Robin','Rounds','Whist','Last One Standing','Elimination','Double Elimination'];
@@ -8,6 +8,12 @@ export const playoffs=['Elimination','Double Elimination','Direct Playoffs','Lor
 export const knockout=f=>['Elimination','Double Elimination'].includes(f);
 export const rotating=f=>['Monster-DYP','Last One Standing','Whist','Lord Have Mercy','Americano','Mexicano'].includes(f);
 export function suggestedRounds(players) {
+  // For odd n, equal participation requires a multiple of four games per
+  // player. Each game supplies one partner, so round up n-1 to that multiple.
+  if ([7,9,11].includes(players)){
+    const gamesPerPlayer=4*Math.ceil((players-1)/4);
+    return Math.ceil(players*gamesPerPlayer/(players-players%4));
+  }
   if (players===6 || players===10) return 3*players/2;
   // With full courts each player can have a different partner in every round.
   return players % 4 === 0 ? players - 1 : legacy.suggestedRounds(players);
@@ -30,7 +36,7 @@ export function create(options) {
   if(format==='Whist'&&!whistSizes.includes(n))throw Error('whist');
   const ids=names.map((_,i)=>i), cycle=n-(n%2===0?1:0);
   const g={version:3,title,format,names,teamRoster,courts,target,lives,dutch,fixed,solo:false,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
-  if(format==='Monster-DYP' && [6,10,12].includes(n))g.plannedPartners=true;
+  if(format==='Monster-DYP' && [6,7,9,10,11,12].includes(n))g.plannedPartners=true;
   if(['Round Robin','Whist'].includes(format))g.limit=cycle;
   if(['Rounds','Swiss System'].includes(format))g.limit=Math.min(rounds,cycle);
   if(['Round Robin','Rounds'].includes(format)&&groups>1){
@@ -292,16 +298,18 @@ export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
 }
 // A wave with several simultaneous matches ends when its last court finishes.
 export function courtWaves(g){
-  let waves=0, parallel=0;
+  let waves=0, parallel=0, totalMatches=0;
   for(let round=0;round<(g.limit??1);round++){
     let matches=g.rounds[0].matches.length;
+    if(g.format==='Monster-DYP'&&g.plannedPartners&&!g.members)matches=shuffleMatchCount(g.names.length,round);
     if(g.tree)matches=g.tree.filter(node=>node.depth===round+1).length;
     else if(g.groups)matches=g.groups.reduce((sum,group)=>
       sum+(round<group.length-1+group.length%2?Math.floor(group.length/2):0),0);
+    totalMatches+=matches;
     waves+=Math.ceil(matches/g.courts);
     if(g.courts>1)parallel+=Math.floor(matches/g.courts)+Number(matches%g.courts>1);
   }
-  return {waves,parallel};
+  return {waves,parallel,totalMatches};
 }
 export function tournamentWaves(g){
   if(!g.version)return legacy.tournamentWaves(g);
