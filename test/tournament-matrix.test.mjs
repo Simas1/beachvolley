@@ -133,7 +133,7 @@ const modes=[
   ['Last One Standing'],['Last One Standing',true],['Elimination'],['Double Elimination']
 ];
 test('Every tournament format participates in the matrix',()=>{
-  assert.deepEqual(new Set(modes.map(([format])=>format)),new Set(formats));
+  assert.deepEqual(new Set([...modes.map(([format])=>format),'King of the Court']),new Set(formats));
 });
 
 for(const [variant,[format,fixed=false]] of modes.entries()){

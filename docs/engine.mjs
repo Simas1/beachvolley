@@ -3,7 +3,9 @@ import * as legacy from './legacy.mjs';
 import {mixed,swiss,shuffled,history,shuffleMatchCount} from './draws.mjs';
 import {bracket,bracketDraw} from './bracket.mjs';
 import {whist,whistSizes} from './whist.mjs';
-export const formats=['Monster-DYP','Swiss System','Round Robin','Rounds','Whist','Last One Standing','Elimination','Double Elimination'];
+import {kingFormat,initKing,kingStandings,kingAction} from './king.mjs';
+export const matchFormats=['Monster-DYP','Swiss System','Round Robin','Rounds','Whist','Last One Standing','Elimination','Double Elimination'];
+export const formats=[...matchFormats,kingFormat];
 export const playoffs=['Elimination','Double Elimination','Direct Playoffs','Lord Have Mercy'];
 export const knockout=f=>['Elimination','Double Elimination'].includes(f);
 export const rotating=f=>['Monster-DYP','Last One Standing','Whist','Lord Have Mercy','Americano','Mexicano'].includes(f);
@@ -36,6 +38,7 @@ export function create(options) {
   if(format==='Whist'&&!whistSizes.includes(n))throw Error('whist');
   const ids=names.map((_,i)=>i), cycle=n-(n%2===0?1:0);
   const g={version:3,title,format,names,teamRoster,courts,minutes:options.minutes??15,extraMinutes:options.extraMinutes??0,target,lives,dutch,fixed,solo:false,pairPlayers,byeRating,bronze,limit:rounds,rounds:[],order:shuffle?shuffled(ids):ids};
+  if(format===kingFormat)return initKing(g);
   if(format==='Monster-DYP' && [6,7,9,10,11,12].includes(n))g.plannedPartners=true;
   if(['Round Robin','Whist'].includes(format))g.limit=cycle;
   if(['Rounds','Swiss System'].includes(format))g.limit=Math.min(rounds,cycle);
@@ -73,6 +76,7 @@ export function matchCredit(score, side){
   return {diff,wins,points:2*wins};
 }
 export function standings(g){
+  if(g.format===kingFormat)return kingStandings(g);
   if(!g.version)return legacy.standings(g);
   const rows=g.names.map((name,id)=>({name,id,played:0,wins:0,losses:0,points:0,diff:0,byes:0,stage:0,opponents:[],lives:g.lives}));
   for(const [index,round] of g.rounds.entries()){
@@ -137,6 +141,7 @@ export function standings(g){
   return rows.sort((a,b)=>{for(let i=0;i<a.keys.length;i++)if(a.keys[i]!==b.keys[i])return b.keys[i]-a.keys[i];return rank.indexOf(a.id)-rank.indexOf(b.id);});
 }
 export function complete(g){
+  if(g.format===kingFormat)return g.rounds.length===g.limit&&g.rounds.at(-1).ended;
   if(!g.rounds.length||g.rounds.some(r=>r.matches.some(m=>!m.score)))return false;
   if(g.format==='Last One Standing')return standings(g).filter(r=>r.lives>0).length<(g.fixed?2:4);
   return g.rounds.length>=g.limit;
@@ -159,6 +164,11 @@ function alivePairs(g,rows){
   return mixed(g,rows);
 }
 export function advance(g){
+  if(g.format===kingFormat){
+    if(!g.rounds.at(-1).ended||complete(g))throw Error('round');
+    kingAction(g,'next');
+    return;
+  }
   if(!g.version)return legacy.advance(g);
   if((!['Round Robin','Whist'].includes(g.format)&&g.rounds.at(-1)?.matches.some(m=>!m.score))||(g.limit&&g.rounds.length>=g.limit)||complete(g))throw Error('round');
   appendRound(g);
@@ -328,7 +338,7 @@ export function correctedResult(game,round,index,score){
 }
 
 export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
-  if(!playoffs.includes(mode)||g.previous||g.tree||g.rounds.some(r=>r.matches.some(m=>!m.score)))throw Error('stage');
+  if(g.format===kingFormat||!playoffs.includes(mode)||g.previous||g.tree||g.rounds.some(r=>r.matches.some(m=>!m.score)))throw Error('stage');
   let order=standings(g).filter(r=>!g.members?.[r.id]?.status).map(r=>r.id);
   if(g.groups){
     const pools=g.groups.map(group=>order.filter(id=>group.includes(id)));
@@ -363,6 +373,7 @@ export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
 }
 // A wave with several simultaneous matches ends when its last court finishes.
 export function courtWaves(g){
+  if(g.format===kingFormat)return {waves:g.limit,parallel:0,totalMatches:0};
   let waves=0, parallel=0, totalMatches=0;
   for(let round=0;round<(g.limit??1);round++){
     let matches=g.rounds[0].matches.length;
