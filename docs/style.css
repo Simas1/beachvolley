@@ -46,3 +46,13 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 .format-group h3{margin:8px 0 2px;font-size:1.05rem;letter-spacing:normal}
 
 .eliminated-icon{width:1.15em;height:1.15em;vertical-align:-.2em}
+.court-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.court-rule{margin:0 0 14px;color:#536658}
+.court-box{border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;background:#fffef9}
+.court-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.court-heading h3{margin:0}
+.court-state{border-radius:20px;padding:3px 10px;font-weight:700}
+.court-state.occupied{background:#dcebdd}.court-state.free{background:#ffdebe}
+.next-pairs{line-height:1.9;font-weight:700}
+.court-box .score-row{flex-wrap:wrap}
+button.ov-card{text-align:left;color:inherit;width:100%;font-weight:inherit}

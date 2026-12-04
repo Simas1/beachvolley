@@ -45,8 +45,8 @@ const calculations = {
 };
 
 const waitForRound = [
-  'Save every score in the round, then select Start next round. A court that finishes early can play another match already scheduled in this round if all four players are free.',
-  'Įrašykite visus rato rezultatus, tada pasirinkite „Pradėti kitą ratą“. Anksčiau atsilaisvinusioje aikštelėje galima žaisti kitas šio rato rungtynes, jei visi keturi žaidėjai laisvi.'
+  'Save every score in the round, then tap Start now on a free court to begin the next round. A court that finishes early can play another match already scheduled in this round if all four players are free.',
+  'Įrašykite visus rato rezultatus, tada prie laisvos aikštelės pasirinkite „Pradėti dabar“, kad pradėtumėte kitą ratą. Anksčiau atsilaisvinusioje aikštelėje galima žaisti kitas šio rato rungtynes, jei visi keturi žaidėjai laisvi.'
 ];
 const openSchedule = [
   'All rounds are open from the start. When a court and all four players are free, you can play a scheduled match from a later round and save its score there.',

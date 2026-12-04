@@ -262,6 +262,66 @@ export function saveScore(g,index,score,round=g.rounds.length-1){
     }
   }
 }
+// A correction is applied to a copy so a dependent match can veto the whole edit.
+export function correctedResult(game,round,index,score){
+  const copy=structuredClone(game);
+  const match=copy.rounds[round].matches[index];
+  if(!match.score)throw Error('score');
+  const winnerChanged=(match.score[0]>match.score[1])!==(score[0]>score[1]);
+  legacy.saveScore({...copy,rounds:[copy.rounds[round]]},index,score);
+  delete match.draftScore;
+  if(!winnerChanged||round===copy.rounds.length-1)return copy;
+  if(['Monster-DYP','Whist','Round Robin','Rounds'].includes(copy.format))return copy;
+  const future=copy.rounds.splice(round+1);
+  const occupied=m=>Boolean(m.score||m.onCourt||m.draftScore);
+  const conflict=(r,m)=>{
+    const error=new Error('dependent');
+    error.round=r;
+    error.match=m;
+    throw error;
+  };
+  const key=sides=>sides.map(side=>side.slice().sort((a,b)=>a-b).join(',')).sort().join('/');
+  for(const old of future){
+    const number=copy.rounds.length+1;
+    if(copy.format==='Last One Standing'){
+      const active=standings(copy).filter(row=>row.lives>0).map(row=>row.id);
+      const size=copy.fixed?2:4;
+      const used=new Set();
+      const keep=[];
+      for(const m of [...old.matches].sort((a,b)=>Number(occupied(b))-Number(occupied(a)))){
+        const ids=m.sides.flat();
+        if(ids.every(id=>active.includes(id))){keep.push(m);ids.forEach(id=>used.add(id));}
+        else if(occupied(m))conflict(number,m);
+      }
+      if(active.length<size)break;
+      const free=active.filter(id=>!used.has(id));
+      while(free.length>=size){
+        const ids=free.splice(0,size);
+        keep.push({sides:[ids.slice(0,size/2),ids.slice(size/2)],score:null,court:1+keep.length%copy.courts,wave:1+Math.floor(keep.length/copy.courts)});
+      }
+      copy.rounds.push({matches:keep,rest:free});
+      continue;
+    }
+    if(!copy.tree&&copy.format!=='Swiss System'){
+      const protectedMatch=old.matches.find(occupied);
+      if(protectedMatch)conflict(number,protectedMatch);
+    }
+    advance(copy);
+    const rebuilt=copy.rounds.at(-1);
+    if(copy.rounds.length<number){
+      const protectedMatch=old.matches.find(occupied);
+      if(protectedMatch)conflict(number,protectedMatch);
+      break;
+    }
+    for(const prior of old.matches){
+      const at=rebuilt.matches.findIndex(m=>m.node===prior.node&&key(m.sides)===key(prior.sides));
+      if(at>=0)rebuilt.matches[at]=prior;
+      else if(occupied(prior))conflict(number,prior);
+    }
+  }
+  return copy;
+}
+
 export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
   if(!playoffs.includes(mode)||g.previous||g.tree||g.rounds.some(r=>r.matches.some(m=>!m.score)))throw Error('stage');
   let order=standings(g).filter(r=>!g.members?.[r.id]?.status).map(r=>r.id);

@@ -331,3 +331,19 @@ test('Remaining Shuffle time respects players already busy in later rounds',asyn
   assert.equal(remainingMinutes(g,[[waiting],[active]]),30);
   assert.equal(remainingMinutes(g,[[free],[active]]),15);
 });
+
+test('Overview corrections preserve started matches and reject changes to their entrants',async()=>{
+  const {correctedResult}=await import('../docs/engine.mjs');
+  const g=create({format:'Elimination',names:Array.from('ABCDEFGH'),courts:2,rounds:2,target:21,shuffle:false});
+  saveScore(g,0,[21,5]);saveScore(g,1,[21,7]);advance(g);
+  const oldFinal=structuredClone(g.rounds[1].matches[0].sides);
+  const updated=correctedResult(g,0,0,[6,21]);
+  assert.notDeepEqual(updated.rounds[1].matches[0].sides,oldFinal);
+  g.rounds[1].matches[0].onCourt=1;
+  for(const score of [null,[21,10]]){
+    g.rounds[1].matches[0].score=score;
+    assert.throws(()=>correctedResult(g,0,0,[5,21]),e=>e.message==='dependent'&&e.round===2);
+    assert.deepEqual(g.rounds[0].matches[0].score,[21,5]);
+    assert.deepEqual(correctedResult(g,0,0,[21,8]).rounds[1],g.rounds[1]);
+  }
+});
