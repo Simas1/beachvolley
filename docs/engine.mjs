@@ -215,12 +215,22 @@ export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
   }
   advance(stage);return stage;
 }
+// A wave with several simultaneous matches ends when its last court finishes.
+export function courtWaves(g){
+  let waves=0, parallel=0;
+  for(let round=0;round<(g.limit??1);round++){
+    let matches=g.rounds[0].matches.length;
+    if(g.tree)matches=g.tree.filter(node=>node.depth===round+1).length;
+    else if(g.groups)matches=g.groups.reduce((sum,group)=>
+      sum+(round<group.length-1+group.length%2?Math.floor(group.length/2):0),0);
+    waves+=Math.ceil(matches/g.courts);
+    if(g.courts>1)parallel+=Math.floor(matches/g.courts)+Number(matches%g.courts>1);
+  }
+  return {waves,parallel};
+}
 export function tournamentWaves(g){
   if(!g.version)return legacy.tournamentWaves(g);
-  if(g.tree)return Array.from({length:g.limit},(_,i)=>Math.ceil(g.tree.filter(n=>n.depth===i+1).length/g.courts)).reduce((a,b)=>a+b,0);
-  if(g.format==='Last One Standing')return null;
-  if(g.groups)return Array.from({length:g.limit},(_,i)=>Math.ceil(g.groups.reduce((n,ids)=>n+(i<ids.length-1+ids.length%2?Math.floor(ids.length/2):0),0)/g.courts)).reduce((a,b)=>a+b,0);
-  return g.limit*Math.ceil(g.rounds[0].matches.length/g.courts);
+  return g.format==='Last One Standing'?null:courtWaves(g).waves;
 }
 
 export function checkIn(g,name,partner=''){

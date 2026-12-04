@@ -42,7 +42,28 @@ const calculations = {
   'Lord Have Mercy': [['This playoff follows individual qualifying. Choose how to form the opening doubles teams from the standings. Winners advance. When two winning pairs meet in a later round, each new pair takes one player from each advancing pair. The two players who win the final share first place.', 'Šios atkrintamosios žaidžiamos po individualios atrankos. Pasirinkite, kaip pagal lentelę sudaryti pradines poras. Laimėtojai patenka į kitą ratą. Susitikus dviem laimėjusioms poroms, naujos poros sudaromos paimant po vieną žaidėją iš kiekvienos poros. Abu finalą laimėję žaidėjai dalijasi pirmąja vieta.'],bracketPlaces]
 };
 
+const waitForRound = [
+  'Save every score in the round, then select Start next round. A court that finishes early can play another match already scheduled in this round if all four players are free.',
+  'Įrašykite visus rato rezultatus, tada pasirinkite „Pradėti kitą ratą“. Anksčiau atsilaisvinusioje aikštelėje galima žaisti kitas šio rato rungtynes, jei visi keturi žaidėjai laisvi.'
+];
+const openSchedule = [
+  'All rounds are open from the start. When a court and all four players are free, you can play a scheduled match from a later round and save its score there.',
+  'Visi ratai atverti nuo pradžios. Kai aikštelė ir visi keturi žaidėjai laisvi, galite žaisti vėlesnio rato rungtynes ir įrašyti rezultatą tame rate.'
+];
+export function courtTiming(format,lang){
+  const rules={
+    Whist:openSchedule,
+    'Round Robin':['With “Play every team”, a later match can start as soon as its four players and a court are free. With “Choose number of rounds”, save every score in the current round before opening the next.',
+      'Pasirinkus „Žaisti su visomis komandomis“, vėlesnes rungtynes galima pradėti, kai laisvi visi keturi žaidėjai ir aikštelė. Pasirinkus ratų skaičių, kitą ratą galima atverti įrašius visus dabartinio rato rezultatus.'],
+    'Last One Standing':['Save every score in the round. After the last score, the app checks who still has lives and opens the next round automatically if enough players remain.',
+      'Įrašykite visus rato rezultatus. Įrašius paskutinį, programėlė patikrina likusias gyvybes ir automatiškai pradeda kitą ratą, jei dar pakanka žaidėjų.'],
+    'Direct Playoffs':['There is one placement round. Each match can start when its court and players are free.',
+      'Žaidžiamas vienas ratas dėl vietų. Rungtynės gali prasidėti, kai laisvi žaidėjai ir aikštelė.']
+  };
+  return (rules[format]||waitForRound)[lang==='lt'?1:0];
+}
+
 export const manualFormats=Object.keys(calculations);
 export function formatInstructions(format,lang) {
-  return [...(modes[format]?.[lang] || []), ...calculations[format].map(text=>text[lang==='lt'?1:0])];
+  return [...(modes[format]?.[lang] || []), courtTiming(format,lang), ...calculations[format].map(text=>text[lang==='lt'?1:0])];
 }
