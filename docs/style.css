@@ -44,3 +44,5 @@ dialog:has(.manual){width:min(94%,650px);max-height:88vh;overflow-y:auto}
 
 .format-group{display:grid;gap:8px}
 .format-group h3{margin:8px 0 2px;font-size:1.05rem;letter-spacing:normal}
+
+.eliminated-icon{width:1.15em;height:1.15em;vertical-align:-.2em}

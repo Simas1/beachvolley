@@ -228,6 +228,17 @@ function updateCourtPreview(clampRounds=true) {
 }
 function readDraft(){for(const id of ['shuffle','fixed','dutch','solo','byeRating','bronze'])if($(id))draft[id]=$(id).checked;for(const id of ['title','names','courts','rounds','target','minutes','lives','groups'])if($(id))draft[id]=['title','names'].includes(id)?$(id).value:Number($(id).value);}
 const sideName=side=>side.map(id=>game.names[id]).join(' / ');
+function eliminatedIcon(){
+  const label=t('Eliminated · no lives left','Iškrito · gyvybių nebeliko');
+  return ' <img class="eliminated-icon" src="./modes/eliminated.svg" alt="'+label+'" title="'+label+'">';
+}
+function eliminationRounds(){
+  if(game.format!=='Last One Standing')return new Map();
+  return new Map(standings(game).filter(row=>row.lives===0).map(row=>[row.id,row.stage]));
+}
+function matchSide(side,out,roundNumber){
+  return side.map(id=>esc(game.names[id])+(out.get(id)===roundNumber?eliminatedIcon():'')).join(' / ');
+}
 function courtLabel(m){
   const node=game.tree?.[m.node];
   const labels={lower:t('Lower bracket','Apatinė lentelė'),final:t('Grand final','Finalas'),bronze:t('Third place','Dėl trečios vietos')};
@@ -247,7 +258,7 @@ function rankingTable(ids){
   columns.push(['diff','+/−']);
   return '<h2>'+t('Standings','Lentelė')+'</h2><p>'+rule()+'</p><div class="board"><table><thead><tr>'+
     ['#',t('Entry','Dalyvis'),...columns.map(c=>c[1])].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
-    ranked(ids).map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+'</td>'+columns.map(([key])=>'<td>'+
+    ranked(ids).map(({r,place})=>'<tr><td>'+place+'</td><td>'+esc(r.name)+(game.format==='Last One Standing'&&r.lives===0?eliminatedIcon():'')+'</td>'+columns.map(([key])=>'<td>'+
       (['fair','oppAverage'].includes(key)?r[key].toFixed(2)+(key==='fair'&&r.corrected?'*':''):r[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function ranked(ids){
@@ -301,7 +312,8 @@ function scoreRule() {
 function matches(){
   const r=game.rounds[round], current=fixedSchedule(game)||round===game.rounds.length-1, done=r.matches.every(m=>m.score);
   const alert=scoreRule();
-  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label><span>'+esc(sideName(side))+' <span class="winner-icon" role="img" aria-label="'+t('Winner','Laimėtojas')+'" hidden>🏆</span></span><input type="number" aria-label="'+esc(sideName(side))+'" min="0" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??0)+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="score-feedback" role="status"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
+  const out=eliminationRounds();
+  return '<label>'+t('Schedule','Tvarkaraštis')+'<select id="round">'+game.rounds.map((_,i)=>'<option value="'+i+'" '+(round===i?'selected':'')+'>'+t('Round','Ratas')+' '+(i+1)+(game.limit?' / '+game.limit:'')+'</option>').join('')+'</select></label><small>'+esc(alert)+'</small>'+r.matches.map((m,i)=>'<div class="match"><p class="meta">'+courtLabel(m)+'</p><form data-score="'+i+'">'+m.sides.map((side,j)=>'<label><span>'+matchSide(side,out,round+1)+' <span class="winner-icon" role="img" aria-label="'+t('Winner','Laimėtojas')+'" hidden>🏆</span></span><input type="number" aria-label="'+esc(sideName(side))+'" min="0" inputmode="numeric" required '+(current?'':'readonly')+' value="'+(m.score?.[j]??0)+'"></label>').join('')+(current?'<button>'+(m.score?t('Update score','Keisti rezultatą'):t('Save score','Įrašyti rezultatą'))+'</button>':'')+'<p class="score-feedback" role="status"></p></form></div>').join('')+(r.rest.length?'<p>'+t('Resting this round','Šį ratą ilsisi')+' · '+esc(r.rest.map(id => game.names[id]).join(', '))+'</p>':'')+(current&&done&&(!fixedSchedule(game)||complete(game))?(!complete(game)?'<button id="next" class="primary">'+t('Start next round →','Pradėti kitą ratą →')+'</button>':'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>'):'');
 }
 // Earlier releases allowed single-name entries to mean either teams or singles.
 function needsDoublesSetup(g){
@@ -324,7 +336,8 @@ function overview(){
   const finished=columns.flat().filter(m=>m.score).length;
   const openEnded=game.format==='Last One Standing'&&!complete(game);
   const progress=t('Matches finished','Baigtos rungtynės')+' · '+finished+(openEnded?'':' / '+columns.flat().length);
-  function card(m){
+  const out=eliminationRounds();
+  function card(m,roundNumber){
     const planned=m.sides.some(side=>!side);
     const label=m.score?t('Finished','Baigta'):planned?t('Planned','Planuojama'):t('Scheduled','Numatyta');
     const node=game.tree?.[m.node];
@@ -334,18 +347,18 @@ function overview(){
         ? (ref.side==='winner'?t('Winner of match','Rungtynių laimėtojas'):t('Loser of match','Rungtynių pralaimėtojas'))+' #'+(ref.id+1)
         : t('Pair to be drawn','Pora paaiškės po burtų');
       const won=m.score&&m.score[j]>m.score[1-j];
-      return '<div class="ov-side"><span>'+(won?'🏆 ':'')+(side?esc(sideName(side)):source)+'</span><b>'+(m.score?.[j]??'—')+'</b></div>';
+      return '<div class="ov-side"><span>'+(won?'🏆 ':'')+(side?matchSide(side,out,roundNumber):source)+'</span><b>'+(m.score?.[j]??'—')+'</b></div>';
     }).join('');
     return '<article class="ov-card '+(m.score?'finished':planned?'planned':'scheduled')+'" '+(node?'data-node="'+m.node+'"':'')+'><small>'+(node?'#'+(m.node+1)+' · ':'')+courtLabel(m)+'</small><strong>'+label+'</strong>'+sides+'</article>';
   }
   const current=columns.findIndex(ms=>ms.some(m=>!m.score));
-  const body=columns.map((ms,i)=>'<div class="ov-round" '+(i===current?'data-current':'')+'><h3>'+t('Round','Ratas')+' '+(i+1)+'</h3><div class="ov-games">'+ms.map(card).join('')+'</div></div>').join('');
+  const body=columns.map((ms,i)=>'<div class="ov-round" '+(i===current?'data-current':'')+'><h3>'+t('Round','Ratas')+' '+(i+1)+'</h3><div class="ov-games">'+ms.map(m=>card(m,i+1)).join('')+'</div></div>').join('');
   const pending=openEnded?'<div class="ov-round"><h3>'+t('Next round','Kitas ratas')+'</h3><div class="ov-card planned">'+t('Awaiting results','Laukiama rezultatų')+'</div></div>':'';
   const winner=complete(game)?esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' · ')):t('Awaiting results','Laukiama rezultatų');
   const podium='<div class="ov-round"><h3>🏆 '+t('First place','Pirmoji vieta')+'</h3><div class="ov-card">'+winner+'</div></div>';
   const mirrored=game.format==='Elimination'&&columns.length===2&&columns[0].length===2&&columns[1].length===1;
-  const semi=i=>'<div class="ov-round"><h3>'+t('Semifinal','Pusfinalis')+' '+(i+1)+'</h3>'+card(columns[0][i])+'</div>';
-  const layout=mirrored?semi(0)+'<div class="ov-round"><h3>'+t('Final','Finalas')+'</h3>'+card(columns[1][0])+podium+'</div>'+semi(1):body+pending+podium;
+  const semi=i=>'<div class="ov-round"><h3>'+t('Semifinal','Pusfinalis')+' '+(i+1)+'</h3>'+card(columns[0][i],1)+'</div>';
+  const layout=mirrored?semi(0)+'<div class="ov-round"><h3>'+t('Final','Finalas')+'</h3>'+card(columns[1][0],2)+podium+'</div>'+semi(1):body+pending+podium;
   return '<h2>'+t('Tournament overview','Turnyro apžvalga')+'</h2><p class="meta">'+progress+'</p><div id="ov-scroll" tabindex="0" role="region" aria-label="'+t('Tournament rounds','Turnyro ratai')+'"><div id="ov-track">'+layout+'</div></div>';
 }
 let overviewObserver;
