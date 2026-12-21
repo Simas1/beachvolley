@@ -17,14 +17,17 @@ async function score(page){
   await form.locator('input').first().fill('21');
   await form.locator('button[type=submit]').click();
 }
-test('12 players and 2 courts show upcoming pairs, actual timers and roster suggestions',async({page})=>{
+test('12 players and 2 courts show next pairs only on a free court, with timers and roster suggestions',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await start(page,12);
   await expect(page.locator('.court-box .clock')).toHaveText(['00:00','00:00']);
-  await expect(page.locator('.get-ready p')).toHaveText('Ernestas / Donatas vs Erika / Darius');
+  await expect(page.locator('.get-ready, .next-pairs')).toHaveCount(0);
   await page.clock.fastForward(8*60000);
   await score(page);
-  await expect(page.locator('.next-pairs')).toContainText('Ernestas / Donatas');
+  await expect(page.locator('.get-ready')).toHaveCount(0);
+  const freeCourt=page.locator('.court-box').filter({has:page.locator('[data-start]')});
+  await expect(freeCourt.locator('.next-pairs')).toContainText('Ernestas / Donatas');
+  await expect(freeCourt.locator('.next-pairs')).toContainText('Erika / Darius');
   await page.locator('[data-start]').first().click();
   await page.clock.fastForward(60000);
   await page.reload();
@@ -49,7 +52,7 @@ test('12 players and 2 courts show upcoming pairs, actual timers and roster sugg
   await page.locator('.coverage button').click();
   await expect(page.locator('.coverage')).toHaveCount(0);
   await page.locator('[data-tab=matches]').click();
-  await expect(page.locator('.get-ready')).toContainText('Ruoškitės');
+  await expect(page.locator('.get-ready, .next-pairs')).toHaveCount(0);
   await expect(page.locator('.court-box .clock')).toHaveText(['01:00','09:00']);
 });
 

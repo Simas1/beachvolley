@@ -576,13 +576,6 @@ function restWarning(slot,rows){
   return '<p class="rest-warning" data-until="'+Math.max(...tired.map(r=>r.lastFinish+limit))+'">'+
     t('Suggested break','Rekomenduojama pertrauka')+' · '+esc(tired.map(r=>r.name).join(', '))+' · <b class="clock"></b></p>';
 }
-function getReady(slot){
-  if(!slot)return '';
-  const waiting=slot.waitingFor.length?t(slot.waitingFor.length===1?'Waiting for court':'Waiting for courts',slot.waitingFor.length===1?'Laukiama aikštelės':'Laukiama aikštelių')+' '+slot.waitingFor.join(', '):t('All four players are free','Visi keturi žaidėjai laisvi');
-  return '<aside class="get-ready"><b>'+t('Get ready','Ruoškitės')+' · '+t('Round ','Ratas ')+(slot.round+1)+'</b><p>'+
-    slot.match.sides.map(side=>esc(sideName(side))).join(' <span>vs</span> ')+
-    '</p><small>'+waiting+' · '+t('The next match may change as courts finish.','Kitų rungtynių poros gali keistis, kai atsilaisvins aikštelės.')+'</small></aside>';
-}
 function fairnessSummary(stage){
   if(!shuffleScheduled(stage))return '';
   const rows=fairness(stage);
@@ -623,7 +616,7 @@ function fairnessSummary(stage){
     t(' or longer resets a run.',' ar ilgesnė pertrauka nutraukia seriją.')+'</small>'+cards+'</div>';
 }
 function courtDesk(){
-  if(shuffleScheduled(game))return shuffleDesk(game,true);
+  if(shuffleScheduled(game))return shuffleDesk(game);
   const rounds=game.nextDraw?[...game.rounds,game.nextDraw]:game.rounds;
   const pending=rounds.flatMap((r,round)=>r.matches.map((match,index)=>({match,round,index}))).filter(s=>!s.match.score);
   const active=pending.filter(s=>s.match.onCourt);
@@ -640,7 +633,7 @@ function courtDesk(){
   return {courts,playing};
 }
 function matches(){
-  const {courts,playing,upcoming,rows}=courtDesk(),done=complete(game);
+  const {courts,playing,rows}=courtDesk(),done=complete(game);
   const cards=courts.map(({court,live,next})=>{
     const slot=live||next;
     const heading='<div class="court-heading"><h3>'+t('Court','Aikštelė')+' '+court+'</h3><span class="court-state '+(live?'occupied':'free')+'">'+
@@ -678,7 +671,7 @@ function matches(){
     const last=rows?.[row.id].lastFinish;
     return esc(row.name)+(last!=null?' ('+timer(last)+')':'');
   });
-  return '<p class="court-rule">'+esc(scoreRule())+'</p><div class="court-grid">'+cards+'</div>'+getReady(upcoming)+
+  return '<p class="court-rule">'+esc(scoreRule())+'</p><div class="court-grid">'+cards+'</div>'+
     (done?'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>':
     '<p><b>'+t('Resting','Ilsisi')+'</b> · '+(restingNames.join(', ')||t('Nobody','Niekas'))+'</p>');
 }
