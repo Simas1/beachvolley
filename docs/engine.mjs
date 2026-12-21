@@ -1,6 +1,7 @@
 export {winningScore} from './legacy.mjs';
 import * as legacy from './legacy.mjs';
-import {mixed,swiss,shuffled,history,shuffleMatchCount} from './draws.mjs';
+import {shuffleDesk} from './shuffle.mjs';
+import {redrawShuffle,mixed,swiss,shuffled,history,shuffleMatchCount} from './draws.mjs';
 import {bracket,bracketDraw} from './bracket.mjs';
 import {whist,whistSizes} from './whist.mjs';
 import {kingFormat,initKing,kingStandings,kingAction} from './king.mjs';
@@ -198,6 +199,14 @@ function appendRound(g){
 const engaged=m=>Boolean(m.score||m.draftScore||m.onCourt);
 export const shuffleScheduled=g=>g?.format==='Monster-DYP'&&g.shuffleScheduled===true;
 
+// A setup preview can be open for minutes. Only time the actual kickoff.
+export function startShuffleTournament(g,now=Date.now()){
+  planShuffle(g);
+  for(const match of g.rounds[0].matches){
+    if(match.onCourt&&!match.score)match.startedAt??=now;
+  }
+}
+
 // Retain drawn matches on reload. Only an explicit roster change redraws
 // unopened rounds. Rounds already in play keep their assigned participants.
 export function planShuffle(g,rosterChanged=false){
@@ -213,39 +222,42 @@ export function planShuffle(g,rosterChanged=false){
     g.shuffleScheduled=true;
   }
   if(g.rounds.length>=g.limit&&!rosterChanged)return;
-  const before=g.rounds.slice();
   const active=g.order.filter(id=>!g.members?.[id]?.status).length;
-  g.rounds=[];
-  for(let i=0;i<g.limit;i++){
-    const existing=before[i];
-    if(existing&&(!rosterChanged||existing.matches.some(engaged))){
-      if(rosterChanged){
-        existing.matches=existing.matches.filter(match=>{
-          if(engaged(match)||match.sides.flat().every(id=>!g.members?.[id]?.status))return true;
-          existing.rest.push(...match.sides.flat());
-          return false;
-        });
-      }
-      g.rounds.push(existing);
-    }else if(active>=4){
-      appendRound(g);
-    }else if(before.slice(i+1).some(r=>r.matches.some(engaged))){
-      g.rounds.push({rest:[],matches:[]});
-    }else break;
+  if(rosterChanged){
+    const slots=Array.from({length:g.limit},(_,i)=>{
+      const existing=g.rounds[i];
+      if(!existing?.matches.some(engaged))return null;
+      existing.matches=existing.matches.filter(match=>{
+        if(engaged(match)||match.sides.flat().every(id=>!g.members?.[id]?.status))return true;
+        existing.rest.push(...match.sides.flat());
+        return false;
+      });
+      return existing;
+    });
+    const retained=slots.filter(Boolean);
+    const draws=redrawShuffle(g,retained,slots.length-retained.length,standings(g).map(r=>r.id));
+    let next=0;
+    g.rounds=slots.map(r=>r??draws[next++]??{matches:[],rest:[]});
+    while(g.rounds.length&&!g.rounds.at(-1).matches.length)g.rounds.pop();
+    return;
   }
+  if(active>=4)while(g.rounds.length<g.limit)appendRound(g);
+}
+// An optional extension covers missing active partnerships without changing
+// the organizer's chosen length or any already published matches.
+export function coverageRounds(g){
+  if(!shuffleScheduled(g)||!g.members)return [];
+  return redrawShuffle(g,g.rounds);
 }
 export function readyShuffleMatch(g,court){
   if(!shuffleScheduled(g)||court<1||court>g.courts)return null;
-  const slots=g.rounds.flatMap((r,round)=>r.matches.map((match,index)=>({round,index,match,court})));
-  const active=slots.filter(({match})=>!match.score&&match.onCourt);
-  if(active.some(({match})=>match.onCourt===court))return null;
-  const busy=new Set(active.flatMap(({match})=>match.sides.flat()));
-  return slots.find(({match})=>!engaged(match)&&match.sides.flat().every(id=>!busy.has(id)))||null;
+  return shuffleDesk(g).courts[court-1].next;
 }
-export function startShuffleMatch(g,slot){
+export function startShuffleMatch(g,slot,now=Date.now()){
   const next=readyShuffleMatch(g,slot.court);
   if(!next||next.match!==slot.match)return false;
   next.match.onCourt=slot.court;
+  next.match.startedAt=now;
   next.match.draftScore=['0','0'];
   return true;
 }
@@ -266,10 +278,13 @@ export function nextOnCourt(game,finishedRound,finishedIndex){
     match.sides.flat().some(id=>players.has(id)));
   return blocked?null:next;
 }
-export function saveScore(g,index,score,round=g.rounds.length-1){
+export function saveScore(g,index,score,round=g.rounds.length-1,now=Date.now()){
+  const match=g.rounds[round]?.matches[index];
+  const finish=shuffleScheduled(g)&&match&&!match.score;
   if(shuffleScheduled(g)&&!g.rounds[round].matches[index].onCourt&&!g.rounds[round].matches[index].score)throw Error('court');
   if(round!==g.rounds.length-1&&!shuffleScheduled(g)&&!['Round Robin','Whist'].includes(g.format))throw Error('round');
   legacy.saveScore({...g,rounds:[g.rounds[round]]},index,score);
+  if(finish)match.finishedAt=now;
   if(g.format==='Monster-DYP'&&g.members){
     for(const row of standings(g)){
       const member=g.members[row.id];
@@ -377,7 +392,8 @@ export function courtWaves(g){
   let waves=0, parallel=0, totalMatches=0;
   for(let round=0;round<(g.limit??1);round++){
     let matches=g.rounds[0].matches.length;
-    if(g.format==='Monster-DYP'&&g.plannedPartners&&!g.members)matches=shuffleMatchCount(g.names.length,round);
+    if(shuffleScheduled(g)&&g.rounds[round])matches=g.rounds[round].matches.length;
+    else if(g.format==='Monster-DYP'&&g.plannedPartners&&!g.members)matches=shuffleMatchCount(g.names.length,round);
     if(g.tree)matches=g.tree.filter(node=>node.depth===round+1).length;
     else if(g.groups)matches=g.groups.reduce((sum,group)=>
       sum+(round<group.length-1+group.length%2?Math.floor(group.length/2):0),0);
