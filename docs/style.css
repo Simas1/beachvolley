@@ -63,6 +63,10 @@ button.ov-result{display:block;text-align:left;color:inherit;width:100%;font:inh
 .match-details summary{cursor:pointer;padding:.5rem 0;font-weight:700}
 .match-details p{margin:.5rem 0}
 .playoff-settings{margin-top:1rem}
+.playoff-settings>p{margin-bottom:.75rem;line-height:1.45}
+.playoff-settings .field-heading label{margin:0}
+.playoff-settings select{height:44px}
+#playoff-roster{background:#edf3df;border-radius:8px;padding:10px 12px;line-height:1.5;overflow-wrap:anywhere}
 .playoff-settings>div{margin-bottom:.75rem}
 .playoff-settings input[type=checkbox]{display:inline;width:auto;min-height:0}
 .pairing-examples{width:100%;min-width:0;table-layout:fixed}

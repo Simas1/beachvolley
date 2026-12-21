@@ -4,7 +4,7 @@ import {manualFormats,formatInstructions,courtTiming} from './manual.mjs';
 import {overviewRounds, prepareNextRound, remainingMinutes} from './overview.mjs';
 import {modes,formatGroups} from './modes.mjs';
 import {fairness,breakMillis,duration,shuffleDesk} from './shuffle.mjs';
-import {startShuffleTournament,coverageRounds,startShuffleMatch,formats,knockout,playoffs,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,matchCredit,correctedResult,planShuffle,shuffleScheduled,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
+import {startShuffleTournament,coverageRounds,startShuffleMatch,formats,knockout,playoffs,eligibleStandings,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,matchCredit,correctedResult,planShuffle,shuffleScheduled,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
 const app = $('app'), key='beachvolley.session.v1';
 let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21,minutes:15,kingMinutes:15,kingTarget:15,extraMinutes:0,lives:3,shuffle:true,dutch:false,fixed:false,groups:1,solo:false,byeRating:false,bronze:false};
@@ -34,14 +34,17 @@ const playoffTiming={
     'You can switch to playoffs after any completed round. Save all scores in that round before starting the next.',
     'Atkrintamąsias galite pradėti po bet kurio užbaigto rato. Įrašykite visus to rato rezultatus ir pasirinkite atkrintamąsias prieš pradėdami kitą ratą.']
 };
+function playoffPlayerGuide(){
+  return t('Choose an even number of players, starting at four. The highest-ranked eligible players advance in the order shown in Standings, even when tied. Paused and withdrawn players are skipped. With 11 eligible players, you can choose the top 4, 6, 8 or 10.',
+    'Pasirinkite lyginį žaidėjų skaičių, ne mažesnį nei keturi. Patenka aukščiausias vietas užėmę žaidėjai pagal eilės tvarką lentelėje, net jei jie dalijasi vieta. Laikinai nežaidžiantys ir pasitraukę žaidėjai praleidžiami. Jei gali žaisti 11 žaidėjų, galite pasirinkti pirmus 4, 6, 8 arba 10.');
+}
 function playoffGuide(format){
   let text;
   if(playoffTiming[format]){
     const singles=format==='Monster-DYP'||format==='Whist';
     const choices=playoffs.filter(f=>singles||f!=='Lord Have Mercy').map(nameOf);
     text=t(...playoffTiming[format])+' '+t('Choose from ','Galimi formatai – ')+new Intl.ListFormat(lang,{type:'disjunction'}).format(choices)+'.';
-    if(singles)text+=' '+t('To form pairs, you need an even number of eligible players, at least four.',
-      'Poroms sudaryti reikia lyginio galinčių žaisti žaidėjų skaičiaus – bent keturių.');
+    if(singles)text+=' '+playoffPlayerGuide();
   }else{
     text=format===kingFormat?t('The final round decides the title. There is no separate playoff.','Nugalėtojus lemia finalinis ratas. Papildomų atkrintamųjų nėra.'):format==='Last One Standing'?t('There is no playoff stage. Remaining lives decide first place, with standings tiebreakers if needed.',
       'Papildomų atkrintamųjų nėra. Pirmąją vietą lemia likusios gyvybės, o jei jų po lygiai – papildomi lentelės rodikliai.'):
@@ -895,7 +898,7 @@ function dashboard(){
   if(game.format===kingFormat){kingDashboard();return;}
   if(needsDoublesSetup(game)){archivedDashboard();return;}
   initializeCourts();
-  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+game.names.length+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','overview','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+[t('Matches','Rungtynės'),t('Progress','Progresas'),t('Standings','Lentelė')][i]+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():tab==='overview'?overview():standingsView())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
+  app.innerHTML=hero(game.title,nameOf(game.format)+' · '+(game.previous?game.order.length:game.names.length)+' '+(individual(game)?t('players','žaid.'):t('teams','kom.'))+' · '+game.courts+' '+t(game.courts===1?'court':'courts','aikšt.'))+'<div class="tabs">'+['matches','overview','standings'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+[t('Matches','Rungtynės'),t('Progress','Progresas'),t('Standings','Lentelė')][i]+'</button>').join('')+'</div><div class="panel">'+(tab==='matches'?matches():tab==='overview'?overview():standingsView())+'</div><div class="actions"><button id="share">'+t('Export snapshot','Eksportuoti suvestinę')+'</button><button id="reset">'+t('End session','Užbaigti sesiją')+'</button></div>';
   if(app.querySelector('[data-since],[data-until]')){
     refreshClocks();
     shuffleTicker=setInterval(refreshClocks,1000);
@@ -1045,31 +1048,30 @@ function stageActions(){
   const panel=document.createElement('section');
   panel.className='panel playoff-settings';
   actions.after(panel);
-  const eligible=standings(game).filter(row=>!game.members?.[row.id]?.status).length;
-  if(individual(game)&&(eligible<4||eligible%2)){
+  const players=individual(game)?eligibleStandings(qualifying):null;
+  const eligible=players?.length;
+  if(players&&eligible<4){
     const heading=document.createElement('h2');
     heading.textContent=t('Playoffs unavailable','Atkrintamosios negalimos');
     const note=document.createElement('p');
     const count=t('Eligible players','Galintys žaisti žaidėjai')+' · '+eligible+'. ';
-    note.textContent=count+(eligible<4
-      ? t('At least four players are needed to form two pairs.','Dviem poroms sudaryti reikia bent keturių žaidėjų.')
-      : t('One player would be left without a partner.','Vienas žaidėjas liktų be porininko.'));
+    note.textContent=count+t('At least four players are needed to form two pairs.','Dviem poroms sudaryti reikia bent keturių žaidėjų.');
     panel.append(heading,note);
-    if(complete(game)){
-      const winners=ranked().filter(row=>row.place===1).map(row=>row.r.name);
-      const result=document.createElement('p');
-      result.textContent='🏆 '+new Intl.ListFormat(lang).format(winners)+' '+(winners.length===1
-        ? t('finished first in the final standings.','galutinėje lentelėje užėmė pirmąją vietą.')
-        : t('share first place in the final standings.','galutinėje lentelėje dalijasi pirmąja vieta.'));
-      panel.append(result);
-    }
-    return;
   }
+  if(players&&complete(game)){
+    const winners=ranked().filter(row=>row.place===1).map(row=>row.r.name);
+    const result=document.createElement('p');
+    result.textContent='🏆 '+new Intl.ListFormat(lang).format(winners)+' '+(winners.length===1
+      ? t('finished first in the final standings.','galutinėje lentelėje užėmė pirmąją vietą.')
+      : t('share first place in the final standings.','galutinėje lentelėje dalijasi pirmąja vieta.'));
+    panel.append(result);
+  }
+  if(players&&eligible<4)return;
   const title=t('Optional playoffs','Papildomos atkrintamosios');
-  const explanation=['Whist','Round Robin'].includes(game.format)?t('You can award first place from the final standings or use those standings to seed a playoff for the title.',
+  const explanation=complete(game)?t('You can award first place from the final standings or use those standings to seed a playoff for the title.',
     'Pirmąją vietą galite skirti pagal galutinę lentelę arba pagal ją išskirstyti dalyvius atkrintamosioms dėl titulo.'):t('You can play all scheduled rounds and award first place from the standings. To finish sooner, you can start playoffs early once the current matches are complete. The current standings seed the playoffs, and the playoff results decide the title.',
     'Galite sužaisti visus suplanuotus ratus ir skirti pirmąją vietą pagal rezultatų lentelę. Jei norite turnyrą užbaigti anksčiau, pasibaigus einamosioms rungtynėms galite pradėti atkrintamąsias. Dalyviai išskirstomi pagal dabartinę lentelę, o nugalėtoją lemia atkrintamųjų rezultatai.');
-  panel.innerHTML='<h2>'+title+'</h2><p>'+explanation+'</p>';
+  panel.insertAdjacentHTML('afterbegin','<h2>'+title+'</h2><p>'+explanation+'</p>');
   const formatNotes={
     'Elimination':t('One loss ends a pair’s run for the title. The pair that wins the final takes first place.','Pralaimėjusi pora pasitraukia iš kovos dėl titulo. Finalą laimėjusi pora užima pirmą vietą.'),
     'Double Elimination':t('A first loss sends a pair to the lower bracket. The upper and lower bracket winners play one final for the title.','Pirmą kartą pralaimėjusi pora pereina į apatinę lentelę. Viršutinės ir apatinės lentelių laimėtojos susitinka viename finale.'),
@@ -1087,17 +1089,31 @@ function stageActions(){
   function selectField(id,label,options){
     return '<div>'+fieldHeading(id,label)+'<select id="'+id+'">'+options.map(([value,name])=>'<option value="'+esc(value)+'">'+esc(name)+'</option>').join('')+'</select></div>';
   }
+  if(players){
+    const max=eligible-eligible%2;
+    const sizes=Array.from({length:max/2-1},(_,i)=>{
+      const n=max-2*i;
+      return [n,t('Top '+n+' of '+eligible,'Pirmi '+n+' iš '+eligible)];
+    });
+    panel.insertAdjacentHTML('beforeend',selectField('playoff-count',t('Playoff players','Atkrintamųjų žaidėjai'),sizes)+
+      '<div id="playoff-roster" role="status"></div>');
+  }
   panel.insertAdjacentHTML('beforeend',selectField('playoff-format',t('Playoff format','Atkrintamųjų formatas'),formats)+
     (individual(game)?selectField('playoff-seed',t('How to form pairs','Kaip sudaryti poras'),seeds):'')+
     '<div id="playoff-bronze-field">'+fieldHeading('playoff-bronze',t('Play for third place','Žaisti dėl trečios vietos'),'<input type="checkbox" id="playoff-bronze"> ')+'</div>'+
     '<p id="playoff-estimate" role="status"></p><button id="start-playoffs">'+t('Start playoffs','Pradėti atkrintamąsias')+'</button>');
   const select=$('playoff-format'),seed=$('playoff-seed'),bronze=$('playoff-bronze-field'),box=$('playoff-bronze'),start=$('start-playoffs');
+  const count=$('playoff-count');
+  if(count&&Array.from(count.options).some(option=>Number(option.value)===game.playoffPlayerCount)){
+    count.value=String(game.playoffPlayerCount);
+  }
   bindFieldHelp(panel,id=>{
+    if(id==='playoff-count')return '<p>'+esc(playoffPlayerGuide())+'</p>';
     if(id==='playoff-bronze')return '<p>'+esc(t(...fieldNotes.bronze))+'</p>';
     const intro='<p>'+t('The playoff draw uses the current qualifying standings. Each playoff match starts at 0–0. You can still view the qualifying standings during the playoffs.',
       'Atkrintamųjų dalyviai išskirstomi pagal dabartines atrankos vietas. Kiekvienos atkrintamųjų rungtynės prasideda rezultatu 0–0. Atrankos lentelę galite peržiūrėti ir per atkrintamąsias.')+'</p>';
     if(id==='playoff-format')return intro+formats.map(([,label,note])=>'<p><strong>'+esc(label)+'</strong><br>'+esc(note)+'</p>').join('');
-    return intro+'<table class="pairing-examples"><caption>'+t('Example with 10 players. Each number is a qualifying rank.','Pavyzdys su 10 žaidėjų. Kiekvienas skaičius žymi atrankoje užimtą vietą.')+
+    return intro+'<table class="pairing-examples"><caption>'+t('Example with 10 players. Numbers show the order of the selected players in Standings.','Pavyzdys su 10 žaidėjų. Skaičiai rodo pasirinktų žaidėjų eilės tvarką lentelėje.')+
       '</caption><thead><tr><th scope="col">'+t('Pairing option','Porų sudarymo būdas')+'</th><th scope="col">'+t('How the five pairs are formed','Kaip sudaromos penkios poros')+'</th></tr></thead><tbody>'+
       seeds.map(([,label,note,pairs])=>'<tr><th scope="row">'+esc(label)+'</th><td>'+esc(note)+'<br>'+pairs.map(pair=>'<span>'+pair+'</span>').join(', ')+'</td></tr>').join('')+'</tbody></table>';
 
@@ -1107,20 +1123,35 @@ function stageActions(){
     early.textContent=t('Starting playoffs now ends qualifying early. The current standings determine the playoff draw.','Jei pradėsite atkrintamąsias dabar, atranka baigsis anksčiau. Atkrintamųjų dalyviai bus išskirstyti pagal dabartinę lentelę.');
     start.before(early);
   }
+  const drawOptions=()=>({playerCount:count?Number(count.value):undefined,bronze:!bronze.hidden&&box.checked});
   const syncOptions=()=>{
-    bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value);
-    // Pairing choices change the entrants, but all draws of this size take the same number of waves.
-    const preview=startPlayoff(qualifying,select.value,{bronze:!bronze.hidden&&box.checked});
+    const size=count?Number(count.value):undefined;
+    if(players){
+      const selected=players.slice(0,size);
+      const tied=size<eligible&&selected.at(-1).keys.join('|')===players[size].keys.join('|');
+      $('playoff-roster').innerHTML='<b>'+t('Advancing','Į atkrintamąsias patenka')+'</b> · '+
+        selected.map(row=>esc(row.name)).join(', ')+
+        (tied?'<small>'+t('Players are tied at the cutoff. The order in Standings decides who advances.',
+          'Ties atrankos riba keli žaidėjai dalijasi vieta. Kas pateks į atkrintamąsias, lemia eilės tvarka lentelėje.')+'</small>':'');
+    }
+    bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value)||(players?size<8:game.order.length<4);
+    // Estimate without drawing random partners before the organizer starts the playoff.
+    const preview=startPlayoff(qualifying,select.value,drawOptions());
     const {waves,parallel,totalMatches}=courtWaves(preview);
     const duration=waves*(game.minutes??15)+parallel*(game.extraMinutes??0);
     $('playoff-estimate').textContent=t('Estimated playoff time','Numatoma atkrintamųjų trukmė')+' · ≈ '+formatDuration(duration)+
       ' · '+t('Total matches','Iš viso rungtynių')+' · '+totalMatches;
   };
+  if(count)count.onchange=()=>{
+    game.playoffPlayerCount=Number(count.value);
+    storeSession();
+    syncOptions();
+  };
   select.onchange=syncOptions;
   box.onchange=syncOptions;
   if(seed)seed.onchange=syncOptions;
   syncOptions();
-  start.onclick=()=>{try{const previous={...qualifying,plannedMatchCount:overviewRounds(game).flat().length};game=startPlayoff(previous,select.value,{seeding:seed?.value,bronze:!bronze.hidden&&box.checked});qualifyingView=false;round=0;tab='matches';persist();dashboard();}catch(err){modal('<p>'+(err.message==='pairs'?t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).'):t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.'))+'</p>');}};
+  start.onclick=()=>{try{const previous={...qualifying,plannedMatchCount:overviewRounds(game).flat().length};game=startPlayoff(previous,select.value,{...drawOptions(),seeding:seed?.value});qualifyingView=false;round=0;tab='matches';persist();dashboard();}catch(err){modal('<p>'+(err.message==='pairs'?t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).'):t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.'))+'</p>');}};
 }
 function managePlayers(){
   const options=game.names.map((name,id)=>'<option value="'+id+'">'+esc(name)+'</option>').join('');
