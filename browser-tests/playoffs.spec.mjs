@@ -146,6 +146,62 @@ async function standingNames(page) {
   return cells.map(name => name.replace('🏆', '').trim());
 }
 
+for (const [format,lang] of [['Monster-DYP','en'],['Swiss System','lt']]) {
+  test(format + ' can switch to one playoff court and a new winning score (' + lang + ')', async ({page}) => {
+    await page.setViewportSize({width:375,height:812});
+    const guide = await setup(page, {format}, lang);
+    expect(guide).toContain(lang === 'en' ? 'number of courts and the winning score' : 'aikštelių skaičių ir pergalei');
+    await saveMatch(page);
+    await saveMatch(page);
+    const courts = page.locator('#playoff-courts');
+    const target = page.locator('#playoff-target');
+    const start = page.locator('#start-playoffs');
+    const estimate = page.locator('#playoff-estimate');
+    await expect(courts).toHaveAccessibleName(lang === 'en' ? 'Courts' : 'Aikštelės');
+    await expect(target).toHaveAccessibleName(lang === 'en' ? 'Winning score' : 'Taškai pergalei');
+    await expect(courts).toHaveValue('2');
+    await expect(target).toHaveValue('21');
+    await expect(estimate).toContainText('30 min');
+    if (format === 'Monster-DYP') {
+      await page.locator('#playoff-count').selectOption('6');
+      await expect(courts.locator('option')).toHaveText(['1']);
+      await page.locator('#playoff-count').selectOption('8');
+      await expect(courts).toHaveValue('2');
+    }
+    await courts.selectOption('1');
+    await expect(estimate).toContainText('45 min');
+    for (const value of ['', '0', '1.5', '100']) {
+      await target.fill(value);
+      await expect(start).toBeDisabled();
+      await expect(page.locator('#playoff-target-error')).toBeVisible();
+    }
+    await target.fill('11');
+    await expect(start).toBeEnabled();
+    await expect(page.locator('#playoff-target-error')).toBeHidden();
+    await page.reload();
+    await expect(courts).toHaveValue('1');
+    await expect(target).toHaveValue('11');
+    await expect(estimate).toContainText('45 min');
+    expect(await page.locator('.playoff-settings').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await start.click();
+    await page.reload();
+    await expect(page.locator('.court-box')).toHaveCount(1);
+    await expect(page.locator('.court-rule')).toContainText(lang === 'en' ? 'Play to 11.' : 'Žaiskite iki 11 taškų.');
+    const form = page.locator('form[data-score]');
+    if (!await form.count()) await page.locator('[data-start]').click();
+    await form.locator('input').first().fill('11');
+    await form.locator('input').last().fill('10');
+    await form.locator('[type=submit]').click();
+    await expect(form.locator('.score-feedback.error')).toContainText('11');
+    await form.locator('input').first().fill('12');
+    await form.locator('[type=submit]').click();
+    const stage = await page.evaluate(() => JSON.parse(sessionStorage.getItem('beachvolley.session.v1')));
+    expect(stage.rounds[0].matches[0].score).toEqual([12,10]);
+    expect(stage.previous).toMatchObject({courts:2,target:21});
+    expect(stage.previous.rounds[0].matches[0].score).toEqual([21,0]);
+  });
+}
+
 test('Partner Shuffle can end qualifying between groups on two free courts', async ({page}) => {
   await page.goto('/');
   await page.locator('#names').fill(Array.from({length:12},(_,i)=>'Player '+(i+1)).join('\n'));
