@@ -352,17 +352,24 @@ export function correctedResult(game,round,index,score){
   return copy;
 }
 
-export function startPlayoff(g,mode,{bronze=false,seeding='ends'}={}){
+export function eligibleStandings(g){
+  return standings(g).filter(row=>!g.members?.[row.id]?.status);
+}
+
+export function startPlayoff(g,mode,{bronze=false,seeding='ends',playerCount}={}){
   if(g.format===kingFormat||!playoffs.includes(mode)||g.previous||g.tree||g.rounds.some(r=>r.matches.some(m=>!m.score)))throw Error('stage');
-  let order=standings(g).filter(r=>!g.members?.[r.id]?.status).map(r=>r.id);
+  let order=eligibleStandings(g).map(r=>r.id);
+  const pairPlayers=(rotating(g.format)&&!g.fixed)||g.solo;
+  if(playerCount!==undefined){
+    if(!pairPlayers||!integer(playerCount,4,order.length)||playerCount%2)throw Error('pairs');
+    order=order.slice(0,playerCount);
+  }
   if(g.groups){
     const pools=g.groups.map(group=>order.filter(id=>group.includes(id)));
     order=Array.from({length:Math.max(...pools.map(p=>p.length))},(_,i)=>pools.map(pool=>pool[i]).filter(id=>id!==undefined)).flat();
   }
   if(order.length<2)throw Error('stage');
-  const individuals=(rotating(g.format)&&!g.fixed)||g.solo;
-  const pairPlayers=individuals;
-  if((mode==='Lord Have Mercy'&&!individuals)||(pairPlayers&&(order.length%2||order.length<4)))throw Error('pairs');
+  if((mode==='Lord Have Mercy'&&!pairPlayers)||(pairPlayers&&(order.length%2||order.length<4)))throw Error('pairs');
   const stage={...g,format:mode,bronze,pairPlayers,previous:g,groups:undefined,members:undefined,order,rounds:[],limit:1};
   {
     let teams=order.map(id=>[id]);

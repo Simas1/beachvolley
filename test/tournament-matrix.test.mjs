@@ -154,14 +154,15 @@ for(const [variant,[format,fixed=false]] of modes.entries()){
         // The engine also accepts extra available courts. Four players per
         // match still limits how many can be occupied in a wave.
         for(const r of g.rounds)for(const m of r.matches)assert.ok(m.court<=Math.floor(n/4));
-        if(format==='Whist'||format==='Round Robin'){
+        if(format==='Whist'||format==='Monster-DYP'||format==='Round Robin'){
+          const fieldSize=individual?n-n%2:n;
           for(const mode of playoffs){
-            if((individual&&n%2)||(mode==='Lord Have Mercy'&&!individual)){
+            if(mode==='Lord Have Mercy'&&!individual){
               assert.throws(()=>startPlayoff(g,mode),/pairs/);continue;
             }
-            const stage=startPlayoff(g,mode);
+            const stage=startPlayoff(g,mode,individual?{playerCount:fieldSize}:{});
             const estimate=courtWaves(stage);
-            play(stage);assertResults(stage,n);
+            play(stage);assertResults(stage,fieldSize);
             const waveSizes=stage.rounds.flatMap(round=>{
               const counts=new Map();
               for(const match of round.matches)counts.set(match.wave,(counts.get(match.wave)??0)+1);

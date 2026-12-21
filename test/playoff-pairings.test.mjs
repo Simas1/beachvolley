@@ -98,6 +98,33 @@ function verifyOpening(stage, teams) {
   }
 }
 
+test('Only the top eligible players enter every pairing draw, including byes', t => {
+  const [game] = qualifyingFields(12, t);
+  const [first, second] = standings(game);
+  game.members = {[first.id]:{status:'removed'}, [second.id]:{status:'paused'}};
+  const before = structuredClone(game);
+  const eligible = standings(game).filter(row => !game.members[row.id]).map(row => row.id);
+  for (const playerCount of [4,6,8,10]) {
+    const selected = eligible.slice(0,playerCount);
+    for (const seeding of options) {
+      for (const mode of modes) {
+        Math.random.mock.mockImplementation(randomSequence(123));
+        const direct = startPlayoff(game,'Direct Playoffs',{playerCount,seeding});
+        const teams = direct.teamRoster.map(pair => pair.map(name => game.names.indexOf(name)));
+        verifyPairs(teams.map(pair => pair.map(id => selected.indexOf(id)+1)),playerCount,seeding);
+        Math.random.mock.mockImplementation(randomSequence(123));
+        const stage = startPlayoff(game,mode,{playerCount,seeding});
+        if (stage.tree) assert.deepEqual(stage.order,selected);
+        verifyOpening(stage,teams);
+        assert.deepEqual(stage.previous,before);
+      }
+    }
+  }
+  for (const playerCount of [0,2,5,6.5,'8',12]) {
+    assert.throws(()=>startPlayoff(game,'Elimination',{playerCount}),/pairs/);
+  }
+});
+
 for (let count = 4; count <= 24; count += 2) {
   test(count + ' players drawn from qualifying standings', async t => {
     const fields = qualifyingFields(count, t);

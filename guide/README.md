@@ -44,7 +44,9 @@ You can award first place from the final standings. If you prefer a playoff, the
 | King of the Court | Two to five fixed pairs share one court. Challengers always serve. Tap **Rally won** beside the winning pair. A win on the king’s side earns one point. A challenger win earns the king’s side and zero points. Qualifying runs until the clock expires, and scores reset each round. The final ends at the target or when time expires. Ties use the longest scoring streak, then the round’s opening order. |
 | Elimination, Double Elimination, Last One Standing | These formats decide their own winners. With rotating partners in Last One Standing, play ends when fewer than four players have lives left. Remaining lives decide first place, followed by standings tiebreakers if needed. |
 
-Qualifying formats offer **Elimination**, **Double Elimination** and **Direct Playoffs**. Choose Direct Playoffs for a single placement round: the top two seeded teams play for first, the next two for third, and so on. Partner Shuffle and Full Partner Rotation also offer **Lord Have Mercy**, where advancing partners can split in later matches. Individual formats need an even number of eligible players, at least four, to form playoff pairs. Open the **ⓘ** beside **How to form pairs** to see a ten-player example for each option.
+Qualifying formats offer **Elimination**, **Double Elimination** and **Direct Playoffs**. In Direct Playoffs, the top two seeded teams play for first, the next two for third, and so on. Partner Shuffle and Full Partner Rotation also offer **Lord Have Mercy**, where advancing partners can split in later matches.
+
+In **Partner Shuffle** and **Full Partner Rotation**, choose how many players advance under **Playoff players**. With 11 eligible players, the default is the top 10. You can also choose the top 8, 6 or 4. The app reads **Standings** from the top, skips paused and withdrawn players and uses the displayed order for ties. Check the names and estimated time before selecting **Start playoffs**. Only the selected players enter the draw. Open the **ⓘ** beside **How to form pairs** for examples.
 
 ## Wrap up
 

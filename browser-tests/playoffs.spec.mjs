@@ -80,6 +80,7 @@ for (const lang of ['en', 'lt']) {
         await saveMatch(page);
       }
       await checkChoices(page, scenario.options, guide, lang);
+      await expect(page.locator('#playoff-count')).toHaveCount(scenario.options === individualOptions ? 1 : 0);
       if (scenario.early) {
         await page.locator('[data-start]').first().click();
         await expect(start).toBeHidden();
@@ -102,18 +103,24 @@ for (const lang of ['en', 'lt']) {
 
 for (const lang of ['en', 'lt']) {
   for (const format of ['Monster-DYP', 'Whist']) {
-    test(format + ' explains an odd eligible roster (' + lang + ')', async ({page}) => {
+    test(format + ' draws the top six from nine eligible players (' + lang + ')', async ({page}) => {
       const finished = format === 'Whist';
-      await setup(page, {format}, lang, 9);
+      const guide = await setup(page, {format}, lang, 9);
       for (let i = 0; i < (finished ? 18 : 2); i++) await saveMatch(page);
       const panel = page.locator('.playoff-settings');
-      await expect(panel.getByRole('heading')).toHaveText(lang === 'en' ? 'Playoffs unavailable' : 'Atkrintamosios negalimos');
-      await expect(panel).toContainText(lang === 'en'
-        ? 'Eligible players · 9. One player would be left without a partner.'
-        : 'Galintys žaisti žaidėjai · 9. Vienas žaidėjas liktų be porininko.');
-      await expect(page.locator('#start-playoffs')).toBeHidden();
+      await checkChoices(page, individualOptions, guide, lang);
+      const count = page.locator('#playoff-count');
+      await expect(count).toHaveValue('8');
+      await expect(count.locator('option')).toHaveText([8,6,4].map(n => lang === 'en' ? 'Top '+n+' of 9' : 'Pirmi '+n+' iš 9'));
+      await page.locator('[data-info="playoff-count"]').click();
+      await expect(page.locator('#info p')).toHaveText(guide.slice(guide.indexOf(lang === 'en' ? 'Choose an even' : 'Pasirinkite lyginį')));
+      await page.locator('.close').click();
+      await count.selectOption('6');
+      await page.locator('[data-tab=standings]').click();
+      await expect(count).toHaveValue('6');
+      const names = await standingNames(page);
+      await expect(page.locator('#playoff-roster')).toContainText(names.slice(0,6).join(', '));
       if (finished) {
-        await page.locator('[data-tab=standings]').click();
         const winners = await page.locator('.board tbody tr')
           .filter({has: page.getByRole('img', {name: lang === 'en' ? 'First place' : 'Pirmoji vieta'})})
           .locator('td:nth-child(2)').allTextContents();
@@ -123,9 +130,59 @@ for (const lang of ['en', 'lt']) {
       } else {
         await expect(panel).not.toContainText('🏆');
       }
+      await page.locator('#start-playoffs').click();
+      await expect(page.locator('.hero')).toContainText(lang === 'en' ? '6 players' : '6 žaid.');
+      await page.locator('[data-tab=standings]').click();
+      expect(await standingNames(page)).toEqual(names.slice(0,6));
+      await page.locator('[data-stage="1"]').click();
+      expect(await standingNames(page)).toEqual(names);
     });
   }
 }
+
+async function standingNames(page) {
+  const cells = await page.locator('.board tbody td:nth-child(2)').allTextContents();
+  return cells.map(name => name.replace('🏆', '').trim());
+}
+
+test('12 players on two courts, one withdrawal and a smaller playoff field', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await setup(page, {format:'Monster-DYP'}, 'en', 12);
+  for (let i=0; i<3; i++) await saveMatch(page);
+  await page.locator('[data-tab=standings]').click();
+  const [leader] = await standingNames(page);
+  await page.getByRole('button', {name:'Manage players'}).click();
+  await page.locator('#member').selectOption({label:leader});
+  await page.locator('#status-choice').selectOption('removed');
+  await page.locator('#apply').click();
+  const names = await standingNames(page);
+  const top = names.filter(name => name !== leader).slice(0,8);
+  const count = page.locator('#playoff-count');
+  await expect(count.locator('option')).toHaveText(['Top 10 of 11','Top 8 of 11','Top 6 of 11','Top 4 of 11']);
+  await expect(count).toHaveValue('10');
+  const estimate = page.locator('#playoff-estimate');
+  await expect(estimate).toContainText('45 min · Total matches · 4');
+  await count.selectOption('8');
+  await expect(estimate).toContainText('30 min · Total matches · 3');
+  await page.locator('#playoff-bronze').check();
+  await count.selectOption('6');
+  await expect(page.locator('#playoff-bronze')).toBeHidden();
+  await expect(estimate).toContainText('30 min · Total matches · 2');
+  await count.selectOption('4');
+  await expect(estimate).toContainText('15 min · Total matches · 1');
+  await count.selectOption('8');
+  await page.reload();
+  await expect(count).toHaveValue('8');
+  await expect(page.locator('#playoff-roster')).toContainText(top.join(', '));
+  await page.locator('#playoff-format').selectOption('Direct Playoffs');
+  await expect(estimate).toContainText('15 min · Total matches · 2');
+  await page.locator('#start-playoffs').click();
+  await expect(page.locator('.hero')).toContainText('4 teams');
+  await page.locator('[data-tab=standings]').click();
+  expect(await standingNames(page)).toEqual(top.slice(0,4).map((name,i)=>name+' / '+top[7-i]));
+  await page.locator('[data-stage="1"]').click();
+  expect(await standingNames(page)).toEqual(names);
+});
 
 test('Partner Shuffle counts only eligible players when offering playoffs', async ({page}) => {
   const guide = await setup(page, {format: 'Monster-DYP'}, 'en', 4);
