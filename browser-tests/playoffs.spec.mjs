@@ -85,7 +85,8 @@ for (const lang of ['en', 'lt']) {
         await page.locator('[data-start]').first().click();
         await expect(start).toBeHidden();
         await saveMatch(page);
-        await expect(start).toBeHidden();
+        if (scenario.format === 'Monster-DYP') await expect(start).toBeEnabled();
+        else await expect(start).toBeHidden();
         await saveMatch(page);
         await checkChoices(page, scenario.options, guide, lang);
       }
@@ -144,6 +145,35 @@ async function standingNames(page) {
   const cells = await page.locator('.board tbody td:nth-child(2)').allTextContents();
   return cells.map(name => name.replace('🏆', '').trim());
 }
+
+test('Partner Shuffle can end qualifying between groups on two free courts', async ({page}) => {
+  await page.goto('/');
+  await page.locator('#names').fill(Array.from({length:12},(_,i)=>'Player '+(i+1)).join('\n'));
+  await page.locator('#courts').selectOption('2');
+  await page.locator('#setup .primary').click();
+  await saveMatch(page);
+  await expect(page.locator('#start-playoffs')).toBeHidden();
+  await saveMatch(page);
+  await expect(page.locator('[data-start]')).toHaveCount(2);
+  await expect(page.locator('#start-playoffs')).toBeEnabled();
+  await expect(page.locator('.playoff-settings')).toContainText('Saved matches · 2 / 33 · Matches to skip · 31');
+  await page.locator('#lang').click();
+  await expect(page.locator('.playoff-settings')).toContainText('Įrašyta rungtynių · 2 / 33 · Bus praleista rungtynių · 31');
+  await page.locator('#lang').click();
+  await page.locator('[data-tab=standings]').click();
+  const qualifying=await page.locator('.board tbody').innerText();
+  await page.locator('#playoff-count').selectOption('8');
+  await page.locator('#start-playoffs').click();
+  await page.reload();
+  await expect(page.locator('.hero')).toContainText('8 players');
+  await page.locator('[data-tab=overview]').click();
+  await page.locator('[data-stage="1"]').click();
+  await expect(page.getByText('Qualifying ended after 2 of 33 planned matches.')).toBeVisible();
+  await expect(page.locator('.ov-card')).toHaveCount(2);
+  await expect(page.locator('.ov-card.finished')).toHaveCount(2);
+  await page.locator('[data-tab=standings]').click();
+  expect(await page.locator('.board tbody').innerText()).toBe(qualifying);
+});
 
 test('12 players on two courts, one withdrawal and a smaller playoff field', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
