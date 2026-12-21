@@ -20,7 +20,7 @@ export function history(game) {
 
 // Edmonds' alternating-tree matching, including contraction of odd cycles.
 // Ordered neighbours allow the draw to prefer nearby standings among legal pairings.
-function matching(ids, neighbours) {
+function matching(ids, neighbours, partial=false) {
   const n=ids.length, mate=Array(n).fill(-1);
   function augment(root) {
     const parent=Array(n).fill(-1), base=ids.map((_,i)=>i), queued=new Set([root]), queue=[root];
@@ -60,7 +60,7 @@ function matching(ids, neighbours) {
     return false;
   }
   for(let i=0;i<n;i++)if(mate[i]===-1)augment(i);
-  return mate.includes(-1)?null:mate.flatMap((j,i)=>i<j?[[ids[i],ids[j]]]:[]);
+  return !partial && mate.includes(-1)?null:mate.flatMap((j,i)=>i<j?[[ids[i],ids[j]]]:[]);
 }
 function pairUp(ids,allowed,priority){
   const graph=ids.map((a,i)=>ids.map((b,j)=>({j,value:priority(a,b,i,j)}))
@@ -199,7 +199,7 @@ function plannedPartners(order,round) {
 
 // Among the possible court assignments for these fixed partnerships, prefer
 // fresh opponents first and similar combined standings second.
-function assignOpponents(teams,h,rank) {
+function assignOpponents(teams,h,rank,randomize=true) {
   let best, lowestOpposition=Infinity, lowestImbalance=Infinity;
   function assign(pool,matches,opposition,imbalance) {
     if(!pool.length){
@@ -215,7 +215,7 @@ function assignOpponents(teams,h,rank) {
       assign(others.filter(side=>side!==b),[...matches,[a,b]],opposition+encounters,imbalance+gap);
     }
   }
-  assign(shuffled(teams),[],0,0);
+  assign(randomize?shuffled(teams):teams,[],0,0);
   return best;
 }
 
@@ -270,4 +270,82 @@ export function mixed(game,rows) {
     }
   }
   return best;
+}
+
+// A roster change can leave holes *before* a later round already in play.
+// Seed the partner graph with every retained match, regardless of its round.
+// Each round takes a maximum set of unused edges, then fills leftover seats
+// with the least-used partnerships. Try different tie breaks across the draw.
+export function redrawShuffle(game, retained, count, order=game.order) {
+  // Without a round limit, keep adding unused edges until none remain.
+  const extend = count === undefined;
+  const active = game.order.filter(id => !game.members?.[id]?.status);
+  if (active.length < 4 || count===0) return [];
+  const capacity = 2 * Math.floor(active.length / 4);
+  const fixed = retained.flatMap(r => r.matches);
+  const base = game.names.map(() => game.names.map(() => 0));
+  const games = game.names.map(() => 0);
+  for (const match of fixed) for (const [a,b] of match.sides) {
+    base[a][b]++; base[b][a]++; games[a]++; games[b]++;
+  }
+  let best, bestCost = Infinity;
+  const attempts = active.length <= 12 ? 48 : 4;
+  for (let trial=0; trial<attempts; trial++) {
+    const used = base.map(row => row.slice()), played = games.slice(), draw = [];
+    let repeats = 0;
+    while (extend || draw.length<count) {
+      const pool = (extend ? active.slice() : shuffled(active))
+        .sort((a,b) => played[a] - played[b]);
+      const graph = pool.map(a => pool.flatMap((b,j) => a!==b && !used[a][b] ? [j] : []));
+      // Prefer a complete draw among the players with the fewest games.
+      // Widen the pool only if that would force a repeat.
+      const seats = 2 * capacity;
+      const balanced = pool.length > seats && !extend ?
+        matching(pool.slice(0,seats),graph.slice(0,seats).map(list=>list.filter(j=>j<seats))) : null;
+      const pairs = balanced ?? matching(pool,graph,true).slice(0,capacity);
+      if (extend && !pairs.length) break;
+      // The final optional round can be shorter. Two teams make a match.
+      const target = extend ? pairs.length + pairs.length%2 : capacity;
+      const selected = new Set(pairs.flat());
+      const available = pool.filter(id => !selected.has(id));
+      while (pairs.length < target) {
+        const a = available.shift();
+        available.sort((b,c) => used[a][b]-used[a][c] || played[b]-played[c]);
+        pairs.push([a,available.shift()]);
+      }
+      for (const [a,b] of pairs) {
+        if (used[a][b]) repeats++;
+        used[a][b]++; used[b][a]++; played[a]++; played[b]++;
+      }
+      draw.push(pairs);
+    }
+    if (extend) { best = draw; break; }
+    const totals = active.map(id => played[id]);
+    const gap = Math.max(...totals) - Math.min(...totals);
+    const cost = repeats * (fixed.length + count + 1) + gap;
+    if (cost < bestCost) { best = draw; bestCost = cost; }
+    if (!repeats && gap <= 1) break;
+  }
+  const rounds = retained.slice();
+  const rank = new Map(order.map((id,i) => [id,i]));
+  return best.map(pairs => {
+    const h = history({rounds});
+    // Enumerating every possible opponent assignment is costly on large rosters.
+    const games = [];
+    if (pairs.length<=6) games.push(...assignOpponents(pairs,h,rank,!extend));
+    else {
+      const pool=pairs.slice();
+      while(pool.length){
+        const left=pool.shift();
+        const cost=side=>left.reduce((sum,id)=>sum+side.reduce((v,j)=>v+h.opponent(id,j),0),0);
+        pool.sort((a,b)=>cost(a)-cost(b));
+        games.push([left,pool.shift()]);
+      }
+    }
+    const matches = games.map((sides,i) => ({sides,score:null,court:i%game.courts+1,wave:1+Math.floor(i/game.courts)}));
+    const playing = new Set(pairs.flat());
+    const round = {matches,rest:active.filter(id => !playing.has(id))};
+    rounds.push(round);
+    return round;
+  });
 }
