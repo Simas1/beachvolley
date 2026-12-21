@@ -44,8 +44,8 @@ function playoffGuide(format){
     const singles=format==='Monster-DYP'||format==='Whist';
     const choices=playoffs.filter(f=>singles||f!=='Lord Have Mercy').map(nameOf);
     text=t(...playoffTiming[format])+' '+t('Choose from ','Galimi formatai – ')+new Intl.ListFormat(lang,{type:'disjunction'}).format(choices)+'.';
-    text+=' '+t('Before starting, you can change the number of courts and the winning score for playoffs only. You still need a two-point lead to win.',
-      'Prieš pradėdami galite pakeisti aikštelių skaičių ir pergalei reikalingų taškų skaičių tik atkrintamosioms. Pergalei vis tiek reikia bent dviejų taškų persvaros.');
+    text+=' '+t('Before starting, you can change the number of courts and the winning score for playoffs only. You still need a two-point lead to win. If you expect shorter matches, adjust Minutes per match to update the playoff time estimate.',
+      'Prieš pradėdami galite pakeisti aikštelių skaičių ir pergalei reikalingų taškų skaičių tik atkrintamosioms. Pergalei vis tiek reikia bent dviejų taškų persvaros. Jei tikitės trumpesnių rungtynių, pakeiskite reikšmę lauke „Minutės rungtynėms“. Numatoma atkrintamųjų trukmė bus perskaičiuota.');
     if(singles)text+=' '+playoffPlayerGuide();
   }else{
     text=format===kingFormat?t('The final round decides the title. There is no separate playoff.','Nugalėtojus lemia finalinis ratas. Papildomų atkrintamųjų nėra.'):format==='Last One Standing'?t('There is no playoff stage. Remaining lives decide first place, with standings tiebreakers if needed.',
@@ -1096,33 +1096,30 @@ function stageActions(){
     (individual(game)?selectField('playoff-seed',t('How to form pairs','Kaip sudaryti poras'),seeds):'')+
     '<div class="playoff-fields">'+selectField('playoff-courts',t('Courts','Aikštelės'),[])+
       '<div>'+fieldHeading('playoff-target',t('Winning score','Taškai pergalei'))+
-      '<input id="playoff-target" type="number" inputmode="numeric" min="1" max="99" required aria-describedby="playoff-target-error"></div></div>'+
+      '<input id="playoff-target" type="number" inputmode="numeric" min="1" max="99" required aria-describedby="playoff-target-error"></div>'+
+      '<div>'+fieldHeading('playoff-minutes',t('Minutes per match','Minutės rungtynėms'))+
+      '<input id="playoff-minutes" type="number" inputmode="numeric" min="1" max="240" required aria-describedby="playoff-minutes-error"></div></div>'+
     '<p class="error" id="playoff-target-error" role="alert" hidden>'+t('Enter a whole number from 1 to 99 for the winning score.',
       'Įveskite pergalei reikalingą taškų skaičių nuo 1 iki 99. Skaičius turi būti sveikasis.')+'</p>'+
+    '<p class="error" id="playoff-minutes-error" role="alert" hidden>'+t('Enter a whole number of minutes from 1 to 240.',
+      'Įveskite sveikąjį minučių skaičių nuo 1 iki 240.')+'</p>'+
     '<div id="playoff-bronze-field">'+fieldHeading('playoff-bronze',t('Play for third place','Žaisti dėl trečios vietos'),'<input type="checkbox" id="playoff-bronze"> ')+'</div>'+
     '<p id="playoff-estimate" role="status"></p><button id="start-playoffs">'+t('Start playoffs','Pradėti atkrintamąsias')+'</button>');
   const select=$('playoff-format'),seed=$('playoff-seed'),bronze=$('playoff-bronze-field'),box=$('playoff-bronze'),start=$('start-playoffs');
-  const count=$('playoff-count'),courts=$('playoff-courts'),target=$('playoff-target');
+  const count=$('playoff-count'),courts=$('playoff-courts'),target=$('playoff-target'),minutes=$('playoff-minutes');
   target.value=game.playoffTarget??game.target;
-  target.oninput=()=>{
-    const valid=target.validity.valid;
-    target.setAttribute('aria-invalid',String(!valid));
-    $('playoff-target-error').hidden=valid;
-    start.disabled=!valid;
-    if(valid){
-      game.playoffTarget=target.valueAsNumber;
-      storeSession();
-    }
-  };
+  minutes.value=game.playoffMinutes??game.minutes??15;
   if(count&&Array.from(count.options).some(option=>Number(option.value)===game.playoffPlayerCount)){
     count.value=String(game.playoffPlayerCount);
   }
   bindFieldHelp(panel,id=>{
     if(id==='playoff-count')return '<p>'+esc(playoffPlayerGuide())+'</p>';
-    if(id==='playoff-courts')return '<p>'+t('Choose how many courts to use for playoffs. On one court, matches run one at a time. The time estimate uses your minutes per match from qualifying.',
-      'Pasirinkite, kiek aikštelių naudosite atkrintamosioms. Vienoje aikštelėje rungtynės vyks vienos po kitų. Trukmė skaičiuojama pagal atrankai nustatytą vienų rungtynių trukmę.')+'</p>';
-    if(id==='playoff-target')return '<p>'+t('This score applies to every playoff match. Win by at least two points. For example, when playing to 11, a score of 11–10 means play continues. Changing the score does not change the time estimate.',
-      'Ši taškų riba taikoma visoms atkrintamųjų rungtynėms. Pergalei reikia bent dviejų taškų persvaros. Pavyzdžiui, žaidžiant iki 11 taškų, esant rezultatui 11–10 žaidžiama toliau. Pakeitus taškų ribą numatoma trukmė nesikeičia.')+'</p>';
+    if(id==='playoff-courts')return '<p>'+t('Choose how many courts to use for playoffs. On one court, matches run one at a time. Matches on different courts can run together.',
+      'Pasirinkite, kiek aikštelių naudosite atkrintamosioms. Vienoje aikštelėje rungtynės vyks vienos po kitų. Skirtingose aikštelėse rungtynės gali vykti vienu metu.')+'</p>';
+    if(id==='playoff-target')return '<p>'+t('This score applies to every playoff match. Win by at least two points. For example, when playing to 11, a score of 11–10 means play continues. Update Minutes per match separately if you expect shorter or longer matches.',
+      'Ši taškų riba taikoma visoms atkrintamųjų rungtynėms. Pergalei reikia bent dviejų taškų persvaros. Pavyzdžiui, žaidžiant iki 11 taškų, esant rezultatui 11–10 žaidžiama toliau. Jei rungtynės truks trumpiau ar ilgiau, pakeiskite reikšmę lauke „Minutės rungtynėms“.')+'</p>';
+    if(id==='playoff-minutes')return '<p>'+t('Enter the time you expect one playoff match to take. For example, if you switch from 21 to 11 points and expect each match to take 8 minutes, enter 8. This updates the estimate in Progress without setting a time limit.',
+      'Įveskite numatomą vienų atkrintamųjų rungtynių trukmę minutėmis. Pavyzdžiui, jei vietoj 21 taško žaisite iki 11 ir tikitės, kad rungtynės truks 8 minutes, įveskite 8. Skiltyje „Progresas“ bus atnaujinta numatoma trukmė. Žaidimo laikas neribojamas.')+'</p>';
     if(id==='playoff-bronze')return '<p>'+esc(t(...fieldNotes.bronze))+'</p>';
     const intro='<p>'+t('The playoff draw uses the current qualifying standings. Each playoff match starts at 0–0. You can still view the qualifying standings during the playoffs.',
       'Atkrintamųjų dalyviai išskirstomi pagal dabartines atrankos vietas. Kiekvienos atkrintamųjų rungtynės prasideda rezultatu 0–0. Atrankos lentelę galite peržiūrėti ir per atkrintamąsias.')+'</p>';
@@ -1146,7 +1143,8 @@ function stageActions(){
     }
     start.before(early);
   }
-  const drawOptions=()=>({playerCount:count?Number(count.value):undefined,courts:Number(courts.value),bronze:!bronze.hidden&&box.checked});
+  const drawOptions=()=>({playerCount:count?Number(count.value):undefined,courts:Number(courts.value),
+    minutes:minutes.valueAsNumber,bronze:!bronze.hidden&&box.checked});
   const syncOptions=()=>{
     const size=count?Number(count.value):undefined;
     const maxCourts=Math.floor(players?size/4:game.order.length/2);
@@ -1163,13 +1161,29 @@ function stageActions(){
           'Ties atrankos riba keli žaidėjai dalijasi vieta. Kas pateks į atkrintamąsias, lemia eilės tvarka lentelėje.')+'</small>':'');
     }
     bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value)||(players?size<8:game.order.length<4);
+    const estimate=$('playoff-estimate');
+    start.disabled=!target.validity.valid||!minutes.validity.valid;
+    estimate.hidden=!minutes.validity.valid;
+    if(estimate.hidden)return;
     // Estimate without drawing random partners before the organizer starts the playoff.
     const preview=startPlayoff(game,select.value,drawOptions());
     const {waves,parallel,totalMatches}=courtWaves(preview);
-    const duration=waves*(game.minutes??15)+parallel*(game.extraMinutes??0);
-    $('playoff-estimate').textContent=t('Estimated playoff time','Numatoma atkrintamųjų trukmė')+' · ≈ '+formatDuration(duration)+
+    const duration=waves*preview.minutes+parallel*(preview.extraMinutes??0);
+    estimate.textContent=t('Estimated playoff time','Numatoma atkrintamųjų trukmė')+' · ≈ '+formatDuration(duration)+
       ' · '+t('Total matches','Iš viso rungtynių')+' · '+totalMatches;
   };
+  for(const [input,key] of [[target,'playoffTarget'],[minutes,'playoffMinutes']]){
+    input.oninput=()=>{
+      const valid=input.validity.valid;
+      input.setAttribute('aria-invalid',String(!valid));
+      $(input.id+'-error').hidden=valid;
+      if(valid){
+        game[key]=input.valueAsNumber;
+        storeSession();
+      }
+      syncOptions();
+    };
+  }
   if(count)count.onchange=()=>{
     game.playoffPlayerCount=Number(count.value);
     storeSession();
