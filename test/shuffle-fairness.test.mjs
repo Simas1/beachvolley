@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create, startShuffleTournament, planShuffle, saveScore, readyShuffleMatch, startShuffleMatch,
-  coverageRounds, complete, correctedResult} from '../docs/engine.mjs';
+  coverageRounds, complete, correctedResult, qualifyingReady, startPlayoff, standings} from '../docs/engine.mjs';
 import {fairness, shuffleDesk, duration} from '../docs/shuffle.mjs';
 
 const names=['Paulius','Marius','Sarunas','Arta','Ernestas','Donatas','Nerijus','Simonas','Arturas','Edgaras','Erika','Darius'];
@@ -14,6 +14,46 @@ function setup(t,seed=1) {
   return game;
 }
 const matches=g=>g.rounds.flatMap(r=>r.matches);
+
+test('Free courts allow playoffs with saved scores from several partially played rounds',t=>{
+  const game=setup(t);
+  assert.equal(qualifyingReady(game),false);
+  saveScore(game,0,[11,7],0,8*minute);
+  assert.throws(()=>startPlayoff(game,'Elimination'),/stage/);
+  saveScore(game,1,[6,11],0,10*minute);
+  assert.equal(qualifyingReady(game),true);
+  // The third match of round one is still waiting. Another court can start a later draw.
+  const next=readyShuffleMatch(game,2);
+  assert.ok(next.round>0);
+  assert.ok(startShuffleMatch(game,next,11*minute));
+  assert.throws(()=>startPlayoff(game,'Elimination'),/stage/);
+  saveScore(game,next.index,[11,4],next.round,20*minute);
+  const before=structuredClone(game);
+  const stage=startPlayoff(game,'Elimination',{playerCount:8});
+  assert.deepEqual(stage.order,standings(game).slice(0,8).map(row=>row.id));
+  assert.deepEqual(stage.previous.rounds.map(r=>r.originalNumber),[1,next.round+1]);
+  assert.equal(stage.previous.plannedMatchCount,33);
+  assert.deepEqual(matches(stage.previous),matches(game).filter(m=>m.score));
+  assert.deepEqual(fairness(stage.previous),fairness(game));
+  assert.equal(complete(stage.previous),false);
+  assert.deepEqual(game,before);
+});
+
+test('A partial final round stays marked as early qualifying even when every round has scores',t=>{
+  const game=setup(t);
+  game.rounds=game.rounds.slice(0,1);
+  game.limit=1;
+  for(const match of matches(game))delete match.onCourt;
+  assert.equal(qualifyingReady(game),false);
+  const next=readyShuffleMatch(game,1);
+  startShuffleMatch(game,next,minute);
+  saveScore(game,next.index,[11,5],next.round,9*minute);
+  const stage=startPlayoff(game,'Direct Playoffs',{playerCount:4});
+  assert.equal(matches(stage.previous).length,1);
+  assert.equal(stage.previous.plannedMatchCount,3);
+  assert.equal(complete(stage.previous),false);
+});
+
 function play(g,onFinish=()=>{}) {
   const planned=new Map(matches(g).map(m=>[m,structuredClone(m.sides)]));
   let now=Math.max(0,...matches(g).map(m=>m.finishedAt??0));

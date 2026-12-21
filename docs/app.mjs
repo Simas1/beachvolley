@@ -4,7 +4,7 @@ import {manualFormats,formatInstructions,courtTiming} from './manual.mjs';
 import {overviewRounds, prepareNextRound, remainingMinutes} from './overview.mjs';
 import {modes,formatGroups} from './modes.mjs';
 import {fairness,breakMillis,duration,shuffleDesk} from './shuffle.mjs';
-import {startShuffleTournament,coverageRounds,startShuffleMatch,formats,knockout,playoffs,eligibleStandings,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,matchCredit,correctedResult,planShuffle,shuffleScheduled,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
+import {startShuffleTournament,coverageRounds,startShuffleMatch,formats,knockout,playoffs,eligibleStandings,qualifyingReady,startPlayoff,complete,checkIn,rotating,create,standings,advance,saveScore,matchCredit,correctedResult,planShuffle,shuffleScheduled,winningScore,suggestedRounds,courtWaves} from './engine.mjs';
 const $ = id => document.getElementById(id);
 const app = $('app'), key='beachvolley.session.v1';
 let lang='en', game=null, draft={format:formats[0],title:'',names:'',courts:1,rounds:5,target:21,minutes:15,kingMinutes:15,kingTarget:15,extraMinutes:0,lives:3,shuffle:true,dutch:false,fixed:false,groups:1,solo:false,byeRating:false,bronze:false};
@@ -22,8 +22,8 @@ const modeKey=format=>format==='Rounds'?'Round Robin':format;
 const nameOf=format=>modes[modeKey(format)]?.name[lang] || format;
 const playoffTiming={
   'Monster-DYP':[
-    'You can start early once every match in every started round has a saved score. You can skip rounds that have yet to start.',
-    'Atkrintamąsias galite pradėti anksčiau, kai įrašyti visų rungtynių rezultatai visuose pradėtuose ratuose. Dar nepradėtus ratus galite praleisti.'],
+    'After saving at least one score, you can start playoffs whenever all courts are free. All saved results count, even from unfinished rounds. Any unplayed matches are skipped.',
+    'Įrašę bent vienų rungtynių rezultatą, atkrintamąsias galite pradėti, kai visos aikštelės laisvos. Įskaitomi visi įrašyti rezultatai, net ir iš nebaigtų ratų. Nesužaistos rungtynės praleidžiamos.'],
   Whist:[
     'Finish the full partner rotation and save every score before starting playoffs.',
     'Prieš pradėdami atkrintamąsias sužaiskite visus porininkų rotacijos ratus ir įrašykite visus rezultatus.'],
@@ -576,13 +576,6 @@ function restWarning(slot,rows){
   return '<p class="rest-warning" data-until="'+Math.max(...tired.map(r=>r.lastFinish+limit))+'">'+
     t('Suggested break','Rekomenduojama pertrauka')+' · '+esc(tired.map(r=>r.name).join(', '))+' · <b class="clock"></b></p>';
 }
-function getReady(slot){
-  if(!slot)return '';
-  const waiting=slot.waitingFor.length?t(slot.waitingFor.length===1?'Waiting for court':'Waiting for courts',slot.waitingFor.length===1?'Laukiama aikštelės':'Laukiama aikštelių')+' '+slot.waitingFor.join(', '):t('All four players are free','Visi keturi žaidėjai laisvi');
-  return '<aside class="get-ready"><b>'+t('Get ready','Ruoškitės')+' · '+t('Round ','Ratas ')+(slot.round+1)+'</b><p>'+
-    slot.match.sides.map(side=>esc(sideName(side))).join(' <span>vs</span> ')+
-    '</p><small>'+waiting+' · '+t('The next match may change as courts finish.','Kitų rungtynių poros gali keistis, kai atsilaisvins aikštelės.')+'</small></aside>';
-}
 function fairnessSummary(stage){
   if(!shuffleScheduled(stage))return '';
   const rows=fairness(stage);
@@ -623,7 +616,7 @@ function fairnessSummary(stage){
     t(' or longer resets a run.',' ar ilgesnė pertrauka nutraukia seriją.')+'</small>'+cards+'</div>';
 }
 function courtDesk(){
-  if(shuffleScheduled(game))return shuffleDesk(game,true);
+  if(shuffleScheduled(game))return shuffleDesk(game);
   const rounds=game.nextDraw?[...game.rounds,game.nextDraw]:game.rounds;
   const pending=rounds.flatMap((r,round)=>r.matches.map((match,index)=>({match,round,index}))).filter(s=>!s.match.score);
   const active=pending.filter(s=>s.match.onCourt);
@@ -640,7 +633,7 @@ function courtDesk(){
   return {courts,playing};
 }
 function matches(){
-  const {courts,playing,upcoming,rows}=courtDesk(),done=complete(game);
+  const {courts,playing,rows}=courtDesk(),done=complete(game);
   const cards=courts.map(({court,live,next})=>{
     const slot=live||next;
     const heading='<div class="court-heading"><h3>'+t('Court','Aikštelė')+' '+court+'</h3><span class="court-state '+(live?'occupied':'free')+'">'+
@@ -678,7 +671,7 @@ function matches(){
     const last=rows?.[row.id].lastFinish;
     return esc(row.name)+(last!=null?' ('+timer(last)+')':'');
   });
-  return '<p class="court-rule">'+esc(scoreRule())+'</p><div class="court-grid">'+cards+'</div>'+getReady(upcoming)+
+  return '<p class="court-rule">'+esc(scoreRule())+'</p><div class="court-grid">'+cards+'</div>'+
     (done?'<p class="meta">'+t('Tournament complete','Turnyras baigtas')+' · '+esc(ranked().filter(x=>x.place===1).map(x=>x.r.name).join(' / '))+'</p>':
     '<p><b>'+t('Resting','Ilsisi')+'</b> · '+(restingNames.join(', ')||t('Nobody','Niekas'))+'</p>');
 }
@@ -1043,12 +1036,11 @@ function stageActions(){
     }
     const button=document.createElement('button');button.textContent=t('Manage players','Valdyti žaidėjus');actions.append(button);button.onclick=managePlayers;
   }
-  const qualifying=shuffleScheduled(game)?{...game,rounds:game.rounds.flatMap((r,i)=>r.matches.some(m=>m.score||m.onCourt)?[{...r,originalNumber:i+1}]:[])}:game;
-  if(!qualifying.rounds.length||game.previous||game.tree||game.format==='Last One Standing'||!qualifying.rounds.every(r=>r.matches.every(m=>m.score)))return;
+  if(!qualifyingReady(game))return;
   const panel=document.createElement('section');
   panel.className='panel playoff-settings';
   actions.after(panel);
-  const players=individual(game)?eligibleStandings(qualifying):null;
+  const players=individual(game)?eligibleStandings(game):null;
   const eligible=players?.length;
   if(players&&eligible<4){
     const heading=document.createElement('h2');
@@ -1120,7 +1112,16 @@ function stageActions(){
   });
   if(!complete(game)){
     const early=document.createElement('p');
-    early.textContent=t('Starting playoffs now ends qualifying early. The current standings determine the playoff draw.','Jei pradėsite atkrintamąsias dabar, atranka baigsis anksčiau. Atkrintamųjų dalyviai bus išskirstyti pagal dabartinę lentelę.');
+    if(shuffleScheduled(game)){
+      const matches=game.rounds.flatMap(r=>r.matches);
+      const saved=matches.filter(m=>m.score).length;
+      early.textContent=t('Starting playoffs now ends qualifying. All saved results count.',
+        'Pradėjus atkrintamąsias atranka baigsis. Įskaitomi visi įrašyti rezultatai.')+' '+
+        t('Saved matches','Įrašyta rungtynių')+' · '+saved+' / '+matches.length+' · '+
+        t('Matches to skip','Bus praleista rungtynių')+' · '+(matches.length-saved);
+    }else{
+      early.textContent=t('Starting playoffs now ends qualifying early. The current standings determine the playoff draw.','Jei pradėsite atkrintamąsias dabar, atranka baigsis anksčiau. Atkrintamųjų dalyviai bus išskirstyti pagal dabartinę lentelę.');
+    }
     start.before(early);
   }
   const drawOptions=()=>({playerCount:count?Number(count.value):undefined,bronze:!bronze.hidden&&box.checked});
@@ -1136,7 +1137,7 @@ function stageActions(){
     }
     bronze.hidden=!['Elimination','Lord Have Mercy'].includes(select.value)||(players?size<8:game.order.length<4);
     // Estimate without drawing random partners before the organizer starts the playoff.
-    const preview=startPlayoff(qualifying,select.value,drawOptions());
+    const preview=startPlayoff(game,select.value,drawOptions());
     const {waves,parallel,totalMatches}=courtWaves(preview);
     const duration=waves*(game.minutes??15)+parallel*(game.extraMinutes??0);
     $('playoff-estimate').textContent=t('Estimated playoff time','Numatoma atkrintamųjų trukmė')+' · ≈ '+formatDuration(duration)+
@@ -1151,7 +1152,7 @@ function stageActions(){
   box.onchange=syncOptions;
   if(seed)seed.onchange=syncOptions;
   syncOptions();
-  start.onclick=()=>{try{const previous={...qualifying,plannedMatchCount:overviewRounds(game).flat().length};game=startPlayoff(previous,select.value,{...drawOptions(),seeding:seed?.value});qualifyingView=false;round=0;tab='matches';persist();dashboard();}catch(err){modal('<p>'+(err.message==='pairs'?t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).'):t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.'))+'</p>');}};
+  start.onclick=()=>{try{const previous={...game,plannedMatchCount:overviewRounds(game).flat().length};game=startPlayoff(previous,select.value,{...drawOptions(),seeding:seed?.value});qualifyingView=false;round=0;tab='matches';persist();dashboard();}catch(err){modal('<p>'+(err.message==='pairs'?t('Doubles playoffs need at least four eligible players and an even count.','Atkrintamosioms dvejetų varžyboms reikia lyginio dalyvių skaičiaus (bent keturių).'):t('Check the number of eligible players.','Patikrinkite galinčių žaisti dalyvių skaičių.'))+'</p>');}};
 }
 function managePlayers(){
   const options=game.names.map((name,id)=>'<option value="'+id+'">'+esc(name)+'</option>').join('');

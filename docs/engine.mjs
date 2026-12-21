@@ -144,6 +144,8 @@ export function standings(g){
 export function complete(g){
   if(g.format===kingFormat)return g.rounds.length===g.limit&&g.rounds.at(-1).ended;
   if(!g.rounds.length||g.rounds.some(r=>r.matches.some(m=>!m.score)))return false;
+  // An archived draw can contain results in every round and still have skipped matches.
+  if(shuffleScheduled(g)&&g.plannedMatchCount!=null&&g.rounds.flatMap(r=>r.matches).length<g.plannedMatchCount)return false;
   if(g.format==='Last One Standing')return standings(g).filter(r=>r.lives>0).length<(g.fixed?2:4);
   return g.rounds.length>=g.limit;
 }
@@ -356,8 +358,25 @@ export function eligibleStandings(g){
   return standings(g).filter(row=>!g.members?.[row.id]?.status);
 }
 
+export function qualifyingReady(g){
+  if(g.previous||g.tree||g.format===kingFormat||g.format==='Last One Standing')return false;
+  const matches=g.rounds.flatMap(r=>r.matches);
+  if(!matches.some(m=>m.score))return false;
+  // Start now can leave several rounds partly played. Only live matches block a switch.
+  return shuffleScheduled(g)?!matches.some(m=>!m.score&&engaged(m)):matches.every(m=>m.score);
+}
+
+function savedShuffleResults(g){
+  const rounds=g.rounds.flatMap((r,i)=>{
+    const matches=r.matches.filter(m=>m.score);
+    return matches.length?[{...r,matches,originalNumber:i+1}]:[];
+  });
+  return {...g,rounds,plannedMatchCount:g.rounds.reduce((sum,r)=>sum+r.matches.length,0)};
+}
+
 export function startPlayoff(g,mode,{bronze=false,seeding='ends',playerCount}={}){
-  if(g.format===kingFormat||!playoffs.includes(mode)||g.previous||g.tree||g.rounds.some(r=>r.matches.some(m=>!m.score)))throw Error('stage');
+  if(!playoffs.includes(mode)||!qualifyingReady(g))throw Error('stage');
+  if(shuffleScheduled(g)&&!complete(g))g=savedShuffleResults(g);
   let order=eligibleStandings(g).map(r=>r.id);
   const pairPlayers=(rotating(g.format)&&!g.fixed)||g.solo;
   if(playerCount!==undefined){

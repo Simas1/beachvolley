@@ -37,7 +37,7 @@ You can award first place from the final standings. If you prefer a playoff, the
 
 | Starting format | When playoffs become available |
 | --- | --- |
-| Partner Shuffle | Once all matches in every started round have a saved score. You can skip rounds that have yet to start. |
+| Partner Shuffle | Save at least one score. Whenever all courts are free, you can start playoffs. All saved results count, including those from partially played rounds. Unplayed matches are skipped. |
 | Full Partner Rotation | After every match in the full rotation has a saved score. |
 | Round Robin | **Play every team** requires all group matches. **Choose number of rounds** allows playoffs after a completed round, before starting the next. |
 | Swiss System | After any completed round, before starting the next. |

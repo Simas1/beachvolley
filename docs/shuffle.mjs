@@ -43,7 +43,7 @@ export function fairness(game) {
 // Reserve disjoint matches for free courts, including when two buttons are
 // visible at once. Rank at the last court event so the displayed pairs stay
 // stable even if the organizer waits before pressing Start now.
-export function shuffleDesk(game, preview=false) {
+export function shuffleDesk(game) {
   const slots = game.rounds.flatMap((r,round) => r.matches.map((match,index) =>
     ({match,round,index,ids:match.sides.flat()})));
   const active = slots.filter(s => s.match.onCourt && !s.match.score);
@@ -82,15 +82,5 @@ export function shuffleDesk(game, preview=false) {
     if (next) next.ids.forEach(id => reserved.add(id));
     return {court,live,next:next ? {...next,court} : null};
   });
-  // A single shared preview cannot promise which court will finish first.
-  let upcoming = null;
-  if (preview && active.length) {
-    // When fewer than four players are resting, also show a tentative
-    // lineup that depends on a live match, without reserving those players.
-    const queued = new Set(courts.flatMap(c => c.next?.ids ?? []));
-    upcoming = choose(reserved) ?? choose(queued);
-    if (upcoming) upcoming = {...upcoming, waitingFor:active
-      .filter(s => s.ids.some(id => upcoming.ids.includes(id))).map(s => s.match.onCourt)};
-  }
-  return {courts,playing,upcoming,rows};
+  return {courts,playing,rows};
 }
