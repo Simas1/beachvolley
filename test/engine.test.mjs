@@ -45,9 +45,9 @@ test('Late check-in fills a match and keeps previous results',()=>{
   const g=setup('Monster-DYP',7);saveScore(g,0,[21,5]);checkIn(g,'Late');
   assert.equal(g.rounds[0].matches.length,2);assert.equal(g.rounds[0].rest.length,0);finish(g);
 });
-test('Playoff courts and score can change without altering qualifying results',()=>{
+test('Playoff courts, score and match duration can change without altering qualifying results',()=>{
   for(const format of ['Monster-DYP','Swiss System']){
-    const g=setup(format,format==='Monster-DYP'?8:4,{rounds:1});
+    const g=setup(format,format==='Monster-DYP'?8:4,{rounds:1,minutes:18});
     finish(g);
     const original=structuredClone(g);
     for(const mode of ['Direct Playoffs','Lord Have Mercy','Elimination','Double Elimination']){
@@ -55,7 +55,9 @@ test('Playoff courts and score can change without altering qualifying results',(
       const defaults=startPlayoff(g,mode);
       assert.equal(defaults.target,21);
       assert.equal(defaults.courts,2);
-      const stage=startPlayoff(g,mode,{courts:1,target:11});
+      assert.equal(defaults.minutes,18);
+      const stage=startPlayoff(g,mode,{courts:1,target:11,minutes:8});
+      assert.equal(stage.minutes,8);
       assert.equal(stage.courts,1);
       assert.equal(stage.target,11);
       assert.deepEqual(stage.rounds[0].matches.map(m=>[m.court,m.wave]),[[1,1],[1,2]]);
@@ -67,11 +69,13 @@ test('Playoff courts and score can change without altering qualifying results',(
     assert.deepEqual(g,original);
   }
 });
-test('Playoff settings reject invalid courts and scores',()=>{
+test('Playoff settings reject invalid courts, scores and match durations',()=>{
   const g=setup('Monster-DYP',8,{rounds:1});
   finish(g);
   for(const courts of [0,1.5,26])assert.throws(()=>startPlayoff(g,'Elimination',{courts}),/setup/);
   for(const target of [0,11.5,100,NaN])assert.throws(()=>startPlayoff(g,'Elimination',{target}),/setup/);
+  for(const minutes of [0,1.5,241,NaN])assert.throws(()=>startPlayoff(g,'Elimination',{minutes}),/setup/);
+  for(const minutes of [1,240])assert.equal(startPlayoff(g,'Elimination',{minutes}).minutes,minutes);
 });
 for(const f of ['Direct Playoffs','Lord Have Mercy','Elimination','Double Elimination'])test(f+' follows qualifying standings',()=>{
   const g=setup('Whist',8);finish(g);const stage=startPlayoff(g,f);finish(stage);assert.equal(stage.previous,g);

@@ -22,6 +22,8 @@ async function setup(page, scenario, lang = 'en', players = 8) {
   if (scenario.fixed) await page.locator('#fixed').check();
   await page.locator('#names').fill(Array.from({length: players}, (_, i) => 'Player ' + (i + 1)).join('\n'));
   await page.locator('#courts').selectOption(String(Math.floor(players / 4)));
+  if (scenario.minutes) await page.locator('#minutes').fill(String(scenario.minutes));
+  if (scenario.extraMinutes) await page.locator('#extraMinutes').fill(String(scenario.extraMinutes));
   if (scenario.format === 'Last One Standing') await page.locator('#lives').fill('1');
 
   await page.locator('#help').click();
@@ -147,6 +149,58 @@ async function standingNames(page) {
 }
 
 for (const [format,lang] of [['Monster-DYP','en'],['Swiss System','lt']]) {
+  test(format + ' uses playoff minutes in the preview and Progress (' + lang + ')', async ({page}) => {
+    await page.setViewportSize({width:375,height:812});
+    const guide = await setup(page, {format,minutes:18,extraMinutes:3}, lang);
+    const label = lang === 'en' ? 'Minutes per match' : 'Minutės rungtynėms';
+    expect(guide).toContain(label);
+    await saveMatch(page);
+    await saveMatch(page);
+    const minutes = page.locator('#playoff-minutes');
+    const target = page.locator('#playoff-target');
+    const estimate = page.locator('#playoff-estimate');
+    const start = page.locator('#start-playoffs');
+    await expect(minutes).toHaveAccessibleName(label);
+    await expect(minutes).toHaveValue('18');
+    await page.locator('[data-info="playoff-minutes"]').click();
+    await expect(page.locator('#info p')).toContainText(lang === 'en' ? 'enter 8' : 'įveskite 8');
+    await page.locator('.close').click();
+    await target.fill('11');
+    // Two simultaneous semifinals get the extra three minutes. The final does not.
+    await expect(estimate).toContainText('39 min');
+    for (const value of ['', '0', '1.5', '241']) {
+      await minutes.fill(value);
+      await expect(start).toBeDisabled();
+      await expect(page.locator('#playoff-minutes-error')).toBeVisible();
+      await expect(estimate).toBeHidden();
+    }
+    await target.fill('');
+    await minutes.fill('8');
+    await expect(start).toBeDisabled();
+    await target.fill('11');
+    await expect(start).toBeEnabled();
+    await expect(estimate).toContainText('19 min');
+    await page.locator('#playoff-courts').selectOption('1');
+    await expect(estimate).toContainText('24 min');
+    await page.reload();
+    await expect(minutes).toHaveValue('8');
+    await expect(estimate).toContainText('24 min');
+    await start.click();
+    await page.reload();
+    await page.locator('[data-tab=overview]').click();
+    const remaining = page.locator('p.meta').filter({hasText:lang === 'en' ? 'Estimated time remaining' : 'Numatomas likęs laikas'});
+    await expect(remaining).toContainText('24 min');
+    await page.locator('[data-tab=matches]').click();
+    const form = page.locator('form[data-score]');
+    if (!await form.count()) await page.locator('[data-start]').click();
+    await form.locator('input').first().fill('11');
+    await form.locator('[type=submit]').click();
+    await page.locator('[data-tab=overview]').click();
+    await expect(remaining).toContainText('16 min');
+    const stage = await page.evaluate(() => JSON.parse(sessionStorage.getItem('beachvolley.session.v1')));
+    expect(stage).toMatchObject({minutes:8,target:11,previous:{minutes:18,target:21}});
+  });
+
   test(format + ' can switch to one playoff court and a new winning score (' + lang + ')', async ({page}) => {
     await page.setViewportSize({width:375,height:812});
     const guide = await setup(page, {format}, lang);

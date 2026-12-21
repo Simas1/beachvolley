@@ -35,7 +35,9 @@ To correct a result, open the finished match in **Progress**. The app allows cor
 
 You can award first place from the final standings. If you prefer a playoff, the **current qualifying standings** seed the draw. Starting playoffs early ends qualifying. The qualifying results remain available under **Progress** and **Standings**.
 
-Before selecting **Start playoffs**, check **Courts** and **Winning score**. They start with your qualifying settings, limited to the courts the advancing pairs can fill. For example, you can qualify on two courts to 21 and play the playoffs on one court to 11. You still need a two-point lead. The time estimate updates when you change courts and uses the same minutes per match even if you change the score.
+Before selecting **Start playoffs**, check **Courts**, **Winning score** and **Minutes per match**. They default to your qualifying settings, with the court count limited to what the advancing pairs can fill. You still need a two-point lead to win.
+
+If you switch from 21 to 11 points, enter your own estimate for the shorter matches. For example, three matches on one court at 8 minutes each take about **24 minutes**. **Progress** uses that estimate for the remaining matches. There is no time limit.
 
 | Starting format | When playoffs become available |
 | --- | --- |

@@ -374,9 +374,9 @@ function savedShuffleResults(g){
   return {...g,rounds,plannedMatchCount:g.rounds.reduce((sum,r)=>sum+r.matches.length,0)};
 }
 
-export function startPlayoff(g,mode,{bronze=false,seeding='ends',playerCount,courts=g.courts,target=g.target}={}){
+export function startPlayoff(g,mode,{bronze=false,seeding='ends',playerCount,courts=g.courts,target=g.target,minutes=g.minutes??15}={}){
   if(!playoffs.includes(mode)||!qualifyingReady(g))throw Error('stage');
-  if(!integer(courts,1,25)||!integer(target,1,99))throw Error('setup');
+  if(!integer(courts,1,25)||!integer(target,1,99)||!integer(minutes,1,240))throw Error('setup');
   if(shuffleScheduled(g)&&!complete(g))g=savedShuffleResults(g);
   let order=eligibleStandings(g).map(r=>r.id);
   const pairPlayers=(rotating(g.format)&&!g.fixed)||g.solo;
@@ -390,7 +390,7 @@ export function startPlayoff(g,mode,{bronze=false,seeding='ends',playerCount,cou
   }
   if(order.length<2)throw Error('stage');
   if((mode==='Lord Have Mercy'&&!pairPlayers)||(pairPlayers&&(order.length%2||order.length<4)))throw Error('pairs');
-  const stage={...g,format:mode,courts,target,bronze,pairPlayers,previous:g,groups:undefined,members:undefined,order,rounds:[],limit:1};
+  const stage={...g,format:mode,courts,target,minutes,bronze,pairPlayers,previous:g,groups:undefined,members:undefined,order,rounds:[],limit:1};
   {
     let teams=order.map(id=>[id]);
     if(pairPlayers){
