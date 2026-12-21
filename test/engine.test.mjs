@@ -45,6 +45,34 @@ test('Late check-in fills a match and keeps previous results',()=>{
   const g=setup('Monster-DYP',7);saveScore(g,0,[21,5]);checkIn(g,'Late');
   assert.equal(g.rounds[0].matches.length,2);assert.equal(g.rounds[0].rest.length,0);finish(g);
 });
+test('Playoff courts and score can change without altering qualifying results',()=>{
+  for(const format of ['Monster-DYP','Swiss System']){
+    const g=setup(format,format==='Monster-DYP'?8:4,{rounds:1});
+    finish(g);
+    const original=structuredClone(g);
+    for(const mode of ['Direct Playoffs','Lord Have Mercy','Elimination','Double Elimination']){
+      if(format==='Swiss System'&&mode==='Lord Have Mercy')continue;
+      const defaults=startPlayoff(g,mode);
+      assert.equal(defaults.target,21);
+      assert.equal(defaults.courts,2);
+      const stage=startPlayoff(g,mode,{courts:1,target:11});
+      assert.equal(stage.courts,1);
+      assert.equal(stage.target,11);
+      assert.deepEqual(stage.rounds[0].matches.map(m=>[m.court,m.wave]),[[1,1],[1,2]]);
+      assert.throws(()=>saveScore(stage,0,[11,10]),/score/);
+      saveScore(stage,0,[12,10]);
+      saveScore(stage,1,[11,8]);
+      assert.deepEqual(stage.previous,original);
+    }
+    assert.deepEqual(g,original);
+  }
+});
+test('Playoff settings reject invalid courts and scores',()=>{
+  const g=setup('Monster-DYP',8,{rounds:1});
+  finish(g);
+  for(const courts of [0,1.5,26])assert.throws(()=>startPlayoff(g,'Elimination',{courts}),/setup/);
+  for(const target of [0,11.5,100,NaN])assert.throws(()=>startPlayoff(g,'Elimination',{target}),/setup/);
+});
 for(const f of ['Direct Playoffs','Lord Have Mercy','Elimination','Double Elimination'])test(f+' follows qualifying standings',()=>{
   const g=setup('Whist',8);finish(g);const stage=startPlayoff(g,f);finish(stage);assert.equal(stage.previous,g);
   if(f==='Lord Have Mercy'){

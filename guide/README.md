@@ -35,6 +35,8 @@ To correct a result, open the finished match in **Progress**. The app allows cor
 
 You can award first place from the final standings. If you prefer a playoff, the **current qualifying standings** seed the draw. Starting playoffs early ends qualifying. The qualifying results remain available under **Progress** and **Standings**.
 
+Before selecting **Start playoffs**, check **Courts** and **Winning score**. They start with your qualifying settings, limited to the courts the advancing pairs can fill. For example, you can qualify on two courts to 21 and play the playoffs on one court to 11. You still need a two-point lead. The time estimate updates when you change courts and uses the same minutes per match even if you change the score.
+
 | Starting format | When playoffs become available |
 | --- | --- |
 | Partner Shuffle | Save at least one score. Whenever all courts are free, you can start playoffs. All saved results count, including those from partially played rounds. Unplayed matches are skipped. |
